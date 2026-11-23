@@ -41,7 +41,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/salva_chat.py"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/salva_chat.py\""
           }
         ]
       }
@@ -51,7 +51,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/limiti.py"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/limiti.py\""
           }
         ]
       }
