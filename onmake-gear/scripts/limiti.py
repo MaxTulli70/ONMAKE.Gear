@@ -61,6 +61,9 @@ def contesto(path):
     """Token di contesto dell'ultima risposta: input + cache letta + cache scritta."""
     ultimo = 0
     for d in righe(path):
+        if d.get("subtype") == "compact_boundary":  # dopo /compact il contesto riparte
+            ultimo = 0
+            continue
         m = d.get("message")
         if d.get("type") == "assistant" and isinstance(m, dict) and m.get("usage") and not d.get("isSidechain"):
             u = m["usage"]
