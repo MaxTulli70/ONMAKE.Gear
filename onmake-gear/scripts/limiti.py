@@ -11,12 +11,12 @@ Uso a mano: limiti.py mostra | limiti.py imposta chiave valore"""
 import json, os, re, sys
 
 CONF = os.path.expanduser("~/.config/onmake-gear/limiti.json")
-BASE = {"profilo": "auto", "rilettura": "riassunto", "soglia_compatta": 150000, "agenti_avviso": 2, "avvisa_opus": True}
+BASE = {"profilo": "auto", "rilettura": "riassunto", "soglia_compatta": 120000, "gradino": 60000, "uscita_lunga": 20000, "agenti_avviso": 2, "avvisa_opus": True}
 # Profili per tipo di lavoro (Max: settabili dall'utente o automatici dal tipo di lavoro).
 PROFILI = {
     "leggero": {"soglia_compatta": 100000, "agenti_avviso": 1},   # correzioni, domande, letture
-    "normale": {"soglia_compatta": 150000, "agenti_avviso": 2},
-    "progetto": {"soglia_compatta": 250000, "agenti_avviso": 3},  # progetti, architettura, traduzioni grandi
+    "normale": {"soglia_compatta": 120000, "agenti_avviso": 2},
+    "progetto": {"soglia_compatta": 180000, "agenti_avviso": 3},  # progetti, architettura, traduzioni grandi
 }
 PAROLE = {
     "progetto": r"progett|architettur|tradu[cz]|convers|riscriv|nuovo (modulo|editor|app)|migra",
@@ -102,6 +102,30 @@ def agenti_in_corso(path, ore=3):
     return len(lanciati - finiti)
 
 
+def nuovo_gradino(tr, k):
+    """True se il gradino k non è ancora stato avvisato per questa chat (dopo /compact il contesto scende e riparte)."""
+    f = os.path.join(os.path.dirname(CONF), "gradini.json")
+    try:
+        st = json.load(open(f))
+    except (OSError, ValueError):
+        st = {}
+    chiave = os.path.basename(tr)
+    if st.get(chiave, -1) >= k:
+        return False
+    st[chiave] = k
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    json.dump(dict(list(st.items())[-50:]), open(f, "w"))
+    return True
+
+
+def reset_gradino(tr):
+    f = os.path.join(os.path.dirname(CONF), "gradini.json")
+    try:
+        st = json.load(open(f)); st.pop(os.path.basename(tr), None); json.dump(st, open(f, "w"))
+    except (OSError, ValueError):
+        pass
+
+
 def modello(inp):
     if inp.get("model"):
         return inp["model"]
@@ -133,10 +157,20 @@ def hook():
     c = conf(d.get("prompt", ""))
     if ev == "UserPromptSubmit" and c["rilettura"] != "completa":
         n = contesto(tr)
-        if n > int(c["soglia_compatta"]):
+        s0, g = int(c["soglia_compatta"]), int(c["gradino"])
+        if n <= s0:
+            reset_gradino(tr)
+        if n > s0 and nuovo_gradino(tr, (n - s0) // g):  # a gradini: un avviso a soglia, poi ogni +gradino
             k = f"{n // 1000}k"
             esci(ev, f"contesto a {k} token (soglia {int(c['soglia_compatta']) // 1000}k): ogni messaggio lo rilegge tutto. Scrivi /compact per ridurlo.",
                  f"il contesto è a {k} token, oltre la soglia scelta da Max. Rispondi alla richiesta e chiudi con UNA riga che proponga /compact; prima di compattare aggiorna STATO.md o il file di note del progetto.")
+    if ev == "PostToolUse":
+        r = d.get("tool_response")
+        k = len(r if isinstance(r, str) else json.dumps(r, ensure_ascii=False))
+        if k > int(c["uscita_lunga"]):
+            esci(ev, f"l'ultimo risultato ({d.get('tool_name')}) è di circa {k // 4000}k token e resta nella chat.",
+                 f"l'ultimo risultato è lungo (~{k // 4000}k token) e verrà riletto a ogni messaggio. D'ora in poi limita l'uscita (head, grep, offset/limit, -q) e leggi solo la parte che serve.")
+        sys.exit(0)
     if ev == "PreToolUse" and d.get("tool_name") == "Agent":
         inp = d.get("tool_input") or {}
         avvisi = []
@@ -160,7 +194,7 @@ if __name__ == "__main__":
         if k not in BASE:
             sys.exit("Chiave sconosciuta: " + ", ".join(BASE))
         c[k] = v if k in ("rilettura", "profilo") else (v.lower() in ("1", "si", "sì", "true") if k == "avvisa_opus" else int(v))
-        if k in ("soglia_compatta", "agenti_avviso"):
+        if k in ("soglia_compatta", "agenti_avviso", "gradino", "uscita_lunga"):
             c["su_misura"] = True  # un numero scelto a mano vince sul profilo
         if k == "profilo":
             c.pop("su_misura", None)
