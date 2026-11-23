@@ -154,8 +154,23 @@ def sessione(cartella, sid):
         sys.exit("Nessuna trascrizione in " + d)
     return max(f, key=os.path.getmtime)
 
+def finiti_da_notifica(sess):
+    """Agenti dati per finiti dalla chat (notifica completed/failed/killed/stopped):
+    molti agenti in background non scrivono «finished» nel loro meta (Max 23/11: ▶2 rimasti accesi)."""
+    ids = set()
+    try:
+        for r in open(sess, errors="replace"):
+            if "<task-id>" in r:
+                for tid, st in re.findall(r"<task-id>(\w+)</task-id>.*?<status>(\w+)</status>", r.replace("\\n", "\n"), re.S):
+                    if st in ("completed", "failed", "killed", "stopped"):
+                        ids.add(tid)
+    except OSError:
+        pass
+    return ids
+
 def agenti(sess):
     out = []
+    chiusi = finiti_da_notifica(sess)
     for sa in glob.glob(sess[:-6] + "/subagents/agent-*.jsonl"):
         try:
             meta = json.load(open(sa[:-6] + ".meta.json"))
@@ -165,7 +180,7 @@ def agenti(sess):
         liv = (livello(tipo) if tipo.startswith("onmake-gear:gear-") else None) or "altro"
         x = leggi(sa)
         ago = (datetime.now(timezone.utc) - x["b"]).total_seconds() if x["b"] else None
-        fine = bool(meta.get("finished"))
+        fine = bool(meta.get("finished")) or os.path.basename(sa)[6:-6] in chiusi
         # lavora < 90 s; fermo fra 90 s e 1 h; interrotto oltre 1 h senza fine (abbandonato)
         a = ago if ago is not None else 0
         stato = "completato" if fine else ("interrotto" if a > ABBANDONO else ("fermo" if a >= FERMO else "lavora"))
