@@ -3,7 +3,7 @@
 Hook PreCompact: prima di /compact estrae dalla trascrizione, in locale, i messaggi di Max
 e i file toccati (Edit/Write/comandi) e li accoda a GEAR-CHAT.md nella cartella di lavoro,
 così i dettagli restano consultabili dopo la compattazione (leggere con indice.py)."""
-import json, os, re, sys
+import json, os, re, subprocess, sys
 from datetime import datetime
 
 
@@ -50,10 +50,17 @@ def main():
     msg, file = estrai(tr)
     if not msg:
         sys.exit(0)
-    out = [f"\n## Chat compattata {datetime.now():%d/%m/%Y %H:%M}", "", "### Richieste di Max"]
+    msg = list(dict.fromkeys(msg))  # i promemoria ripetuti (cron, loop) una volta sola
+    dest = os.path.join(cwd, "GEAR-CHAT.md")
+    vecchio = open(dest, encoding="utf-8", errors="replace").read() if os.path.exists(dest) else ""
+    n = len(re.findall(r"^## (Parte|Chat compattata)", vecchio, flags=re.M)) + 1
+    titolo = re.sub(r"[#|\[\]]", "", msg[-1])[:70].strip()
+    out = [f"\n## Parte {n} · {datetime.now():%d/%m/%Y %H:%M} · {titolo}", "", "### Richieste di Max"]
     out += [f"- {m}" for m in msg] + ["", "### File e comandi toccati"] + [f"- {f}" for f in file[-60:]]
-    open(os.path.join(cwd, "GEAR-CHAT.md"), "a", encoding="utf-8").write("\n".join(out) + "\n")
-    print(json.dumps({"systemMessage": f"Gear: salvate {len(msg)} richieste e {len(file)} file in GEAR-CHAT.md prima di compattare."}, ensure_ascii=False))
+    open(dest, "a", encoding="utf-8").write("\n".join(out) + "\n")
+    # Max 5/12: la chat divisa in parti, con l'indice, per rileggere solo la parte che serve.
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "indice.py"), dest], cwd=cwd, capture_output=True)
+    print(json.dumps({"systemMessage": f"Gear: parte {n} salvata in GEAR-CHAT.md ({len(msg)} richieste, {len(file)} file), indice in GEAR-CHAT.indice.md."}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

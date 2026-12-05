@@ -7,7 +7,9 @@ Impostazioni in ~/.config/onmake-gear/limiti.json (crea i valori mancanti):
   soglia_compatta: token di contesto oltre cui proporre /compact (riassunto e note)
   agenti_avviso: dal numero di agenti in corso in su, avvisa
   avvisa_opus: avvisa quando parte un agente Opus
-Uso a mano: limiti.py mostra | limiti.py imposta chiave valore"""
+Uso a mano: limiti.py mostra | limiti.py imposta chiave valore | limiti.py compatta-auto
+compatta-auto (Max 5/12): la chat si compatta da sola alla soglia (autoCompactWindow di Claude Code,
+da 100000 a 1000000, anche per modello in modelSettings); ogni parte resta in GEAR-CHAT.md con l'indice."""
 import json, os, re, sys
 
 CONF = os.path.expanduser("~/.config/onmake-gear/limiti.json")
@@ -23,6 +25,28 @@ PAROLE = {
     "leggero": r"correggi|sistema|controlla|verifica|leggi|cos.?è|perch[eé]|dove|quanto|\?\s*$",
 }
 AGENTI = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "agents")
+
+
+IMPOSTAZIONI = os.path.expanduser("~/.claude/settings.json")
+
+
+def compatta_auto(soglia):
+    """Scrive la soglia come autoCompactWindow: in cima e per ogni modello già elencato."""
+    w = max(100000, min(1000000, int(soglia)))
+    try:
+        s = json.load(open(IMPOSTAZIONI, encoding="utf-8"))
+    except (OSError, ValueError):
+        return None  # impostazioni illeggibili: non si tocca niente
+    s["autoCompactWindow"] = w
+    for m in (s.get("modelSettings") or {}).values():
+        if isinstance(m, dict):
+            m["autoCompactWindow"] = w
+    tmp = IMPOSTAZIONI + ".gear"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(s, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    os.replace(tmp, IMPOSTAZIONI)
+    return w
 
 
 def conf(prompt=""):
@@ -189,6 +213,9 @@ def hook():
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "mostra":
         print(json.dumps(conf(" ".join(sys.argv[2:])), indent=1, ensure_ascii=False))
+    elif len(sys.argv) > 1 and sys.argv[1] == "compatta-auto":
+        w = compatta_auto(sys.argv[2] if len(sys.argv) > 2 else conf()["soglia_compatta"])
+        print(f"la chat si compatta da sola a {w} token" if w else "impostazioni di Claude Code illeggibili: niente cambiato")
     elif len(sys.argv) > 3 and sys.argv[1] == "imposta":
         c, k, v = conf(), sys.argv[2], sys.argv[3]
         if k not in BASE:
@@ -204,6 +231,8 @@ if __name__ == "__main__":
             sys.exit("rilettura: completa | riassunto | note")
         c = {x: c[x] for x in c if x != "profilo_attivo"}
         salva(c)
+        if k in ("soglia_compatta", "profilo"):
+            compatta_auto(conf()["soglia_compatta"])
         print(json.dumps(c, indent=1, ensure_ascii=False))
     else:
         hook()
