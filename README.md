@@ -28,9 +28,17 @@ The chat decides, phase by phase, which model suits the work and can hand a phas
 claude plugin marketplace add MaxTulli70/ONMAKE.Gear
 claude plugin install onmake-gear@onmake
 ```
-License MIT. Version 0.6.89, in testing.
+License MIT. Version 0.7.8, in testing.
 
 Italiano: see [README.it.md](README.it.md).
+
+**New in 0.7: long chats that cost less.** Every message re-reads the whole chat, so Gear now keeps an eye on its length.
+- It warns when the context goes over a threshold you choose, when a tool result is very long, and when too many agents or an Opus agent are running. It warns, it never blocks.
+- Before a `/compact` it saves your requests and the files touched in `GEAR-CHAT.md`, in the work folder, with an index of its parts. All local, without AI. The file contains your messages: leave it out of public repositories.
+- `python3 onmake-gear/scripts/limiti.py compatta-auto` makes the chat compact by itself at the threshold. It writes `autoCompactWindow` in `~/.claude/settings.json`; changing the profile or the threshold does the same.
+- `/gear-limiti` shows or changes profile (auto, leggero, normale, progetto) and thresholds.
+- `/gear-immagine` turns screenshots into light text with the Mac's own text recognition, and PDF, DOCX, XLSX and PPTX with [MarkItDown](https://github.com/microsoft/markitdown), to be installed separately.
+- The panel counts finished agents correctly.
 
 **Bar and panel.** In Claude Code a bar above the prompt shows, in the main row (desktop):
 - five gear bars from LIGHT to MAX with the current one filled, the gear name and an arrow with the last jump, up or down;

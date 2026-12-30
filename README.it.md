@@ -34,7 +34,15 @@ claude plugin marketplace add MaxTulli70/ONMAKE.Gear
 claude plugin install onmake-gear@onmake
 ```
 
-Versione 0.6.89, in prova.
+Versione 0.7.8, in prova.
+
+**Novità della 0.7: chat lunghe che costano meno.** Ogni messaggio rilegge tutta la chat, quindi ora Gear ne tiene d'occhio la lunghezza.
+- Avvisa quando il contesto supera la soglia che scegli, quando un risultato è molto lungo e quando girano troppi agenti o un agente Opus. Avvisa, non blocca mai.
+- Prima di un `/compact` salva le tue richieste e i file toccati in `GEAR-CHAT.md`, nella cartella di lavoro, con l'indice delle parti. Tutto in locale, senza AI. Il file contiene i tuoi messaggi: tienilo fuori dai repository pubblici.
+- `python3 onmake-gear/scripts/limiti.py compatta-auto` fa compattare la chat da sola alla soglia. Scrive `autoCompactWindow` in `~/.claude/settings.json`; lo fa anche cambiare profilo o soglia.
+- `/gear-limiti` mostra o cambia profilo (auto, leggero, normale, progetto) e soglie.
+- `/gear-immagine` trasforma gli screenshot in testo leggero con il riconoscimento del Mac, e PDF, DOCX, XLSX e PPTX con [MarkItDown](https://github.com/microsoft/markitdown), da installare a parte.
+- Il pannello conta giusti gli agenti finiti.
 
 **Barra e pannello.** In Claude Code una barra sopra il campo di scrittura mostra, nella riga principale (desktop):
 - cinque barre di marcia da LIGHT a MAX con quella attuale piena, il nome della marcia e una freccia con l'ultimo salto, su o giù;
