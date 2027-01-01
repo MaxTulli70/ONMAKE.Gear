@@ -34,7 +34,7 @@ claude plugin marketplace add MaxTulli70/ONMAKE.Gear
 claude plugin install onmake-gear@onmake
 ```
 
-Versione 0.8.2, in prova.
+Versione 0.8.3, in prova.
 
 **Novità della 0.7: chat lunghe che costano meno.** Ogni messaggio rilegge tutta la chat, quindi ora Gear ne tiene d'occhio la lunghezza.
 - Avvisa quando il contesto arriva al 60% della soglia che scegli, quando un risultato è molto lungo e quando girano troppi agenti, un agente Opus o un workflow i cui agenti usano il modello della chat. Avvisa, non blocca mai.

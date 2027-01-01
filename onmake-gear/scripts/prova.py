@@ -4,7 +4,8 @@ import json, os, shutil, subprocess, sys, tempfile
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 TMP = os.environ["GEAR_FOTO"] = tempfile.mkdtemp()
-import coda, foto, limiti, plugin
+os.environ["GEAR_LETTO"] = TMP + "/letto"
+import coda, foto, limiti, plugin, ridotte
 from datetime import datetime, timezone
 
 ORA = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -38,6 +39,23 @@ with tempfile.TemporaryDirectory() as d:
         o = subprocess.run([sys.executable, QUI + "/limiti.py"], input=json.dumps({"hook_event_name": "PostToolUse", "tool_name": "Read", "tool_response": r}), text=True, capture_output=True).stdout
         assert bool(o) == atteso
     assert foto.valore('(seguito) non toccare mai') == 3 and foto.valore('non toccare mai') == 5
+    # lettura ridotta: a pezzi, con una riga a metà o un'aggiunta interrotta, dà lo stesso della lettura intera
+    prima = [u("<x>s</x>fai"), u("<x>solo sistema</x>"), a(5, [{"type": "tool_use", "name": "TodoWrite", "input": {"todos": [{"status": "pending"}]}}])]
+    p = scrivi("r.jsonl", prima)
+    intera = ridotte.ridotte(p)
+    assert [x.get("u") for x in intera] == ["fai", None, None] and intera[2]["v"][0] == 5 and intera[2]["s"] == 1, intera
+    ridotte.SOGLIA = 0
+    norm = lambda x: json.loads(json.dumps(x))
+    assert norm(ridotte.ridotte(p)) == norm(intera)
+    meta = json.dumps(a(8))
+    open(p, "a").write(meta[:20])
+    assert norm(ridotte.ridotte(p)) == norm(intera), "riga a metà"
+    open(p, "a").write(meta[20:] + "\n")
+    open(TMP + "/letto/r.v2.jsonl", "a").write('{"t":"interr')
+    for _ in (1, 2):
+        assert [x.get("v", [0])[0] for x in ridotte.ridotte(p)] == [0, 0, 5, 8], "niente buchi né doppioni"
+    scrivi("r.jsonl", prima[:1])
+    assert len(ridotte.ridotte(p)) == 1, "trascrizione sostituita"
     # foto: solo dopo l'ultima compattazione, un argomento per messaggio, segreti coperti, numeri che continuano
     u2 = lambda t: dict(u(t), origin={"kind": "human"})
     tr = scrivi("12345678-abc.jsonl", [u2("vecchia"), CONFINE, u2("non toccare mai il sito"), u("Another Claude session sent a message"),

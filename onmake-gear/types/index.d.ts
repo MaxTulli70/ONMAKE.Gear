@@ -4,7 +4,7 @@ export type Attivo = { tool: string; cosa: string; t0: number }
 export type Passo = { model: string; effort: string }
 export type Dati = {
   chat: string
-  perliv?: Record<string, [number, number]>; stok?: number; sel?: number; sag?: number; tokmod: [string, number][]
+  perliv?: Record<string, [number, number]>; stok?: number; tokag?: number; tokagl?: number; sel?: number; sag?: number; tokmod: [string, number][]
   compito: string
   livello: string | null
   dir: string

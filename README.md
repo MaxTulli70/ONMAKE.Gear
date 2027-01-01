@@ -28,7 +28,7 @@ The chat decides, phase by phase, which model suits the work and can hand a phas
 claude plugin marketplace add MaxTulli70/ONMAKE.Gear
 claude plugin install onmake-gear@onmake
 ```
-License MIT. Version 0.8.2, in testing.
+License MIT. Version 0.8.3, in testing.
 
 Italiano: see [README.it.md](README.it.md).
 

@@ -5,6 +5,7 @@ I dati vengono solo dalle trascrizioni locali di Claude Code: niente rete. Prezz
 modificabili in ~/.config/onmake-gear/prezzi.json  {"opus":[in,out,cache_scr,cache_let], ...}"""
 import argparse, glob, html, json, os, re, sys, time
 from datetime import datetime, timezone
+from ridotte import ridotte
 
 LIV = ["light", "medium", "high", "opus", "max"]
 COL = {"light": "#7bb8e8", "medium": "#6fc08a", "high": "#e8b64a", "opus": "#a78bd0", "max": "#d9694f", "altro": "#a7a7b0", "chat": "#8a9bb0"}
@@ -66,57 +67,33 @@ def leggi(path):
     ora_mod = None  # modello dell'ultimo messaggio: quello che la chat usa adesso
     ultimo_txt = ""  # prima riga del tuo ultimo messaggio: il compito attuale
     quando, ultimo, todo_t = {}, None, None  # ora di ogni messaggio, ultimo messaggio dell'utente, ora dell'ultimo elenco passi
-    for riga in open(path, errors="replace"):
-        try:
-            d = json.loads(riga)
-        except ValueError:
-            continue
-        t = tempo(d.get("timestamp"))
+    for d in ridotte(path):
+        t = tempo(d.get("t"))
         if DA and (not t or t < DA):  # vista dal reset: solo cio' che viene dopo
             continue
         if t:
             ts.append(t)
-        m = d.get("message")
-        # un messaggio vero dell'utente (testo, non il risultato di uno strumento) apre il lavoro attuale
-        if d.get("type") == "user" and isinstance(m, dict) and not d.get("isMeta") and not d.get("isSidechain") and t:
-            c = m.get("content")
-            if isinstance(c, str):  # the app puts system blocks before your text: drop them before deciding
-                c = re.sub(r"^\s*(<([a-z-]+)[^>]*>.*?</\2>\s*)+", "", c, flags=re.S)
-            if (isinstance(c, str) and not c.startswith("<")) or (isinstance(c, list) and any(isinstance(x, dict) and x.get("type") == "text" for x in c) and not any(isinstance(x, dict) and x.get("type") == "tool_result" for x in c)):
-                ultimo = t
-                testo = c if isinstance(c, str) else " ".join(x.get("text", "") for x in c if isinstance(x, dict) and x.get("type") == "text")
-                testo = re.sub(r"<([a-z-]+)[^>]*>.*?</\1>", " ", testo, flags=re.S)  # via i blocchi di sistema (promemoria, comandi)
-                righe = [r.strip() for r in testo.splitlines() if r.strip() and not r.strip().startswith("<")]
-                ultimo_txt = righe[0] if righe else ultimo_txt
-        if d.get("type") != "assistant" or not isinstance(m, dict):
+            if "u" in d:  # un messaggio vero dell'utente apre il lavoro attuale
+                ultimo, ultimo_txt = t, d["u"] or ultimo_txt
+        tools += d.get("s", 0)
+        for nome, i in d.get("p", ()):
+            if nome == "TodoWrite":
+                todos, todo_t = i.get("todos") or [], t
+                continue
+            if nome == "TaskCreate":
+                tasks.append({"id": str(len(tasks) + 1), "content": str(i.get("subject", "")), "status": "pending"})
+            for k in list(tasks) if nome == "TaskUpdate" else ():
+                if k["id"] == str(i.get("taskId")):
+                    if i.get("status") == "deleted":
+                        tasks.remove(k)
+                    else:
+                        k["status"] = i.get("status") or k["status"]
+                        k["content"] = str(i.get("subject") or k["content"])
+            todos, todo_t = list(tasks), t
+        if "v" not in d:
             continue
-        if isinstance(m.get("content"), list):
-            for c in m["content"]:
-                if isinstance(c, dict) and c.get("type") == "tool_use":
-                    tools += 1
-                    if c.get("name") == "TodoWrite" and isinstance(c.get("input", {}).get("todos"), list):
-                        todos, todo_t = c["input"]["todos"], t
-                    elif c.get("name") == "TaskCreate" and isinstance(c.get("input"), dict):
-                        tasks.append({"id": str(len(tasks) + 1), "content": str(c["input"].get("subject", "")), "status": "pending"})
-                        todos, todo_t = list(tasks), t
-                    elif c.get("name") == "TaskUpdate" and isinstance(c.get("input"), dict):
-                        i = c["input"]
-                        for k in list(tasks):
-                            if k["id"] == str(i.get("taskId")):
-                                if i.get("status") == "deleted":
-                                    tasks.remove(k)
-                                else:
-                                    k["status"] = i.get("status") or k["status"]
-                                    k["content"] = str(i.get("subject") or k["content"])
-                        todos, todo_t = list(tasks), t
-        if not m.get("usage"):
-            continue
-        mod = m.get("model") if m.get("model") and m["model"] != "<synthetic>" else None
-        if mod:
-            ora_mod = mod
-        u = m["usage"]
-        v = [u.get(k) or 0 for k in ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")]
-        i = m.get("id") or d.get("uuid")
+        mod, v, i = d.get("m"), d["v"], d.get("i")
+        ora_mod = mod or ora_mod
         quando.setdefault(i, t)
         msgs[i] = (mod or (msgs[i][0] if i in msgs else None), [max(a, b) for a, b in zip(v, msgs[i][1])] if i in msgs else v)
     # ogni messaggio conta col modello che l'ha scritto: una chat che cambia modello non va prezzata tutta con l'ultimo
@@ -157,16 +134,7 @@ def sessione(cartella, sid):
 def finiti_da_notifica(sess):
     """Agenti dati per finiti dalla chat (notifica completed/failed/killed/stopped):
     molti agenti in background non scrivono «finished» nel loro meta (Max 23/11: ▶2 rimasti accesi)."""
-    ids = set()
-    try:
-        for r in open(sess, errors="replace"):
-            if "<task-id>" in r:
-                for tid, st in re.findall(r"<task-id>(\w+)</task-id>.*?<status>(\w+)</status>", r.replace("\\n", "\n"), re.S):
-                    if st in ("completed", "failed", "killed", "stopped"):
-                        ids.add(tid)
-    except OSError:
-        pass
-    return ids
+    return {tid for d in ridotte(sess) for tid in d.get("n", ())}
 
 def agenti(sess):
     out = []
@@ -186,9 +154,10 @@ def agenti(sess):
         stato = "completato" if fine else ("interrotto" if a > ABBANDONO else ("fermo" if a >= FERMO else "lavora"))
         liv = liv if liv in LIV else "altro"
         nome = tipo.split(":")[-1] if liv == "altro" else liv
-        if liv == "altro":  # agente non-gear: livello dal modello
-            m = x.get("model") or ""
-            liv = "light" if "haiku" in m else "medium" if "sonnet" in m else "opus" if "opus" in m else "altro"
+        vero = famiglia(x.get("model") or "")  # agente non-gear, o gear lanciato con un altro modello: conta quello vero
+        if vero and vero != {"light": "haiku", "medium": "sonnet", "high": "sonnet", "opus": "opus", "max": "opus"}.get(liv):
+            liv = {"haiku": "light", "sonnet": "medium", "opus": "opus"}[vero]
+            nome = liv if nome in LIV else nome
         x.update(tipo=tipo.split(":")[-1], liv=liv, nome=nome, desc=meta.get("description", ""), fine=fine, ago=ago, stato=stato)
         out.append(x)
     out = [x for x in out if not DA or x["a"]]  # dal reset: solo gli agenti che hanno lavorato dopo
@@ -205,7 +174,7 @@ def agenti(sess):
 
 def riepilogo(sess):
     P, main, ag = prezzi(), leggi(sess), agenti(sess)
-    tutti = [dict(model=k, v=x, liv="chat", nome="chat") for k, x in main["pm"].items()] + ag
+    tutti = [dict(model=k, v=x, liv="chat", nome="chat") for k, x in main["pm"].items() if k != "?" or sum(x)] + ag
     reale = opus = 0.0
     noprezzo = set()
     for x in tutti:
@@ -268,11 +237,13 @@ def breve(r):
     perc = fatti / tot if tot else None
     el = m["att_t"]
     eta = el * (1 - perc) / perc if perc and 0.05 <= perc < 1 else None
-    tok = sum(m["vt"][:3]) + sum(sum(x["v"][:3]) for x in ag)
+    tokag = sum(sum(x["v"][:3]) for x in ag)
+    tokagl = sum(sum(x["v"][:3]) for x in ag if u and x["b"] and x["b"] >= u)  # solo gli agenti di questo lavoro
+    tok = sum(m["vt"][:3]) + tokagl
     lav = [x for x in ag if x["stato"] == "lavora"]
     vis = [x for x in ag if x["stato"] in ("lavora", "fermo")] + [x for x in ag if x["stato"] == "completato"][-5:]
-    tm = dict(m["pmt"])
-    for x in ag:
+    tm = {}
+    for x in r["tutti"]:
         tm[x["model"]] = tm.get(x["model"], 0) + sum(x["v"][:3])
     tokmod = sorted(([k, v] for k, v in tm.items() if v > 0), key=lambda kv: -kv[1])
     passo = next((t.get("activeForm") or t.get("content") for t in (todos or []) if t.get("status") == "in_progress"), None)
@@ -287,7 +258,7 @@ def breve(r):
                 fermi=sum(1 for x in ag if x["stato"] == "fermo"), completi=sum(1 for x in ag if x["fine"]),
                 interrotti=sum(1 for x in ag if x["stato"] == "interrotto"),
                 attivi=[dict(liv=x["liv"], tipo=x["tipo"], nome=x["nome"], desc=x["desc"][:40], model=x["model"]) for x in lav],
-                tok=tok, stok=r["tok"], sel=int(r["el"] or 0), sag=len(r["ag"]), cr=r["cr"], reale=round(r["reale"], 2), opus=round(r["opus"], 2), risp=r["risp"], perc=perc,
+                tok=tok, tokag=tokag, tokagl=tokagl, stok=r["tok"], sel=int(r["el"] or 0), sag=len(r["ag"]), cr=r["cr"], reale=round(r["reale"], 2), opus=round(r["opus"], 2), risp=r["risp"], perc=perc,
                 fatti=fatti, tot=tot, el=int(el), eta=(int(eta) if eta else None),
                 righe=[dict(liv=x["liv"], nome=x["nome"], tipo=x["tipo"], dir=x["dir"], model=x["model"], tok=x["v"][0] + x["v"][1] + x["v"][2], fine=x["fine"],
                             stato=x["stato"], ago=int(x["ago"] or 0), desc=x["desc"][:36]) for x in vis])
@@ -401,7 +372,7 @@ def pagina(r, sess):
     n = {k: sum(1 for x in ag if x["stato"] == k) for k, _, _ in STATI}
     # KPI
     marcia = (f'<b><i class="dot" style="background:{COL[ora]}"></i>{LIV.index(ora) + 1} {nm(ora)} {r["dir"]}</b>' if ora else f'<b>{T("nessuna")}</b>')
-    marcia += f'<small>{T("effort")}: {EFN.get(effort, effort or "–")}{" · ultracode" if ultra else ""}</small>'
+    sforzo = f'<small>{T("effort")}: {EFN.get(effort, effort or "–")}{" · ultracode" if ultra else ""}</small>'
     conti = " ".join(f'<span class="s-{k}">{ic} {n[k]}</span>' for k, _, ic in STATI if n[k] or k != "interrotto")
     tempo = dur(r["el"]) + (f' <small>/ ~{dur(r["el"] + r["eta"])}</small>' if r["eta"] else "")
     rb = max(0.0, min(1.0, r["risp"] or 0))
@@ -409,7 +380,7 @@ def pagina(r, sess):
     nomef = os.path.basename(BASE) or "pannello.html"
     vie = [("live", T("v_live"), nomef), ("wf", T("v_wf"), nomef[:-5] + "-wf.html"), ("tot", T("v_tot"), nomef[:-5] + "-tot.html")]
     nav = '<nav class="vt">' + "".join(f'<a href="{f}"{" class=on" if v == VISTA else ""}>{"●" if v == VISTA else "○"} {t}</a>' for v, t, f in vie) + "</nav>"
-    kpi = (nav + f'<div class="k"><div>{marcia}<span>{T("marcia")}</span></div><div><b class="cn">{conti}</b><span>{T("agenti")}</span></div>'
+    kpi = (nav + f'<div class="k"><div>{marcia}<span>{T("marcia")} · {sforzo}</span></div><div><b class="cn">{conti}</b><span>{T("agenti")}</span></div>'
            f'<div><b>{tempo}</b><span>{T("tempo")}{T("stimato") if r["eta"] else ""}</span></div><div><b>{kt(r["tok"])}</b><span>{T("tokusati")}</span></div>'
            f'<div><b>${r["reale"]:.2f}</b><span>{T("costo")}</span></div><div>{risp}<span>{T("rispvs")}</span></div>'
            f'<div><b>{"–" if io is None else io}</b><div class="mini"><i style="width:{io or 0}%"></i></div><span>Opt. (0-100)</span></div>'
@@ -420,7 +391,7 @@ def pagina(r, sess):
              if r["tot"] else f'<p class="mu">{T("nostep")}</p>')
     # workflow a nodi, raggruppato per stato
     def nodo(x):
-        return (f'<div class="nd {x["stato"]}" style="--c:{COL[x["liv"]]}" title="{esc(x["desc"])}"><div class="nh"><i class="dot"></i>{esc(x["nome"])} {x["dir"]}<em>{esc(x["model"])}</em></div>'
+        return (f'<div class="nd {x["stato"]}" style="--c:{COL[x["liv"]]}" title="{esc(x["desc"])}"><div class="nh"><i class="dot"></i>{esc(nm(x["nome"]))} {x["dir"]}<em>{esc(x["model"])}</em></div>'
                 f'<div class="nx">{esc(x["desc"]) or "&nbsp;"}</div><div class="nf">{kt(tk(x))} tok · {ETI(x)}</div></div>')
     altri = lambda m: f'<p class="mu sm">{T("prec", n=m-6)}</p>' if m > 6 else ""
     corsie = "".join(f'<div class="ln"><h3>{ic} {T(t)} <span>{n[k]}</span></h3>{"<i class=ar>↓</i>".join(nodo(x) for x in [y for y in ag if y["stato"] == k][-6:])}{altri(n[k])}</div>'
@@ -445,7 +416,7 @@ def pagina(r, sess):
         for x in ok:
             s0 = pos(x["a"].timestamp()) / sp * 100
             w = max((pos(x["b"].timestamp()) - pos(x["a"].timestamp())) / sp * 100, 0.8)
-            gant += (f'<div class="rw"><span class="rl" title="{esc(x["desc"])}"><i class="dot" style="background:{COL[x["liv"]]}"></i>{esc(x["nome"])}</span>'
+            gant += (f'<div class="rw"><span class="rl" title="{esc(x["desc"])}"><i class="dot" style="background:{COL[x["liv"]]}"></i>{esc(nm(x["nome"]))}</span>'
                      f'<span class="tr gt"><i class="{x["stato"]}" style="left:{s0:.1f}%;width:{min(w, 100 - s0):.1f}%;background:{COL[x["liv"]]}"></i></span><span class="rv">{dur((x["b"]-x["a"]).total_seconds())}</span></div>')
         pz = " · " + T("pause", n=len(tagli)) if tagli else ""
         gant = f'<section><h2>{T("linea")}</h2>{gant}<p class="mu sm">{T("daa", a=t0.astimezone().strftime("%d/%m %H:%M"), b=t1.astimezone().strftime("%d/%m %H:%M"))}{pz}</p></section>'
@@ -467,8 +438,8 @@ def pagina(r, sess):
     MODN = {"light": "Haiku", "medium": "Sonnet", "high": "Sonnet", "opus": "Opus", "max": "Opus"}
     tg = "".join(f'<tr{" class=on" if k == ora else ""}><td class="mu">{i}</td><td><i class="dot" style="background:{COL[k]}"></i>{nm(k)}</td><td>{MODN[k]}</td><td>{EFN[EFR[k]]}</td><td>{pl_[k][0]}</td><td>{kt(pl_[k][1])}</td></tr>' for i, k in enumerate(LIV, 1))
     tabg = f'<section><h2>{T("tabag")}</h2><div class="w"><table><tr><th>#</th><th>Gear</th><th>{T("th")[2]}</th><th>{T("effort")}</th><th>{T("agenti")}</th><th>{T("th")[5]}</th></tr>{tg}</table></div></section>'
-    tab = "".join(f'<tr><td class="mu">{i}</td><td><i class="dot" style="background:{COL[x["liv"]]}"></i>{esc(x["nome"])} {x["dir"]}</td><td>{esc(x["model"])}</td><td class="s-{x["stato"]}">{ETI(x)}</td>'
-                  f'<td>{x["tools"]}</td><td>{kt(tk(x))}</td><td>{dur((x["b"]-x["a"]).total_seconds()) if x["a"] and x["b"] else "?"}</td><td>{hm(x["a"])} → {hm(x["b"])[-5:] if x["b"] else "?"}</td><td class="ds">{esc(x["desc"])}</td></tr>' for i, x in enumerate(ag, 1))
+    tab = "".join(f'<tr><td class="mu">{i}</td><td><i class="dot" style="background:{COL[x["liv"]]}"></i>{esc(nm(x["nome"]))} {x["dir"]}</td><td>{esc(x["model"])}</td><td class="s-{x["stato"]}">{ETI(x)}</td>'
+                  f'<td>{x["tools"]}</td><td>{kt(tk(x))}</td><td>{dur((x["b"]-x["a"]).total_seconds()) if x["a"] and x["b"] else "?"}</td><td>{hm(x["a"])} → {(hm(x["b"])[-5:] if hm(x["a"])[:5] == hm(x["b"])[:5] else hm(x["b"])) if x["b"] else "?"}</td><td class="ds">{esc(x["desc"])}</td></tr>' for i, x in enumerate(ag, 1))
     nota = (T("senzaprezzo", m=esc(", ".join(r["noprezzo"]))) if r["noprezzo"] else "")
     return f"""<!doctype html><html lang="{LINGUA}"><head><meta charset="utf-8"><meta http-equiv="refresh" content="5"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gear Pannello</title><style>
 :root{{--bg:#f6f6f3;--fg:#24242a;--mu:#7a7a80;--mu2:#c4c4cc;--cd:#fff;--ln:#e8e8e2;--ac:#7b9cc4;--ok:#5f9f78;--wa:#c9a04a;--ko:#b97a6e}}
@@ -478,7 +449,7 @@ h1{{font-size:17px;margin:0;font-weight:650}} h2{{font-size:11px;color:var(--mu)
 h4{{font-size:11px;color:var(--mu);margin:10px 0 2px;font-weight:500}} .mu{{color:var(--mu)}} .sm{{font-size:11px;margin:6px 0 0}}
 .vt{{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}} .vt a{{color:var(--mu);text-decoration:none;border:1px solid var(--ln);background:var(--cd);border-radius:14px;padding:3px 11px;font-size:12px}} .vt a.on{{color:var(--fg);border-color:var(--mu)}} .vt a:hover{{border-color:var(--ac)}}
 .dot{{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle;background:var(--c,var(--mu))}}
-.k{{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}} .k>div{{background:var(--cd);border:1px solid var(--ln);border-radius:10px;padding:8px 11px}}
+.k{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin:12px 0}} .k>div{{background:var(--cd);border:1px solid var(--ln);border-radius:10px;padding:8px 11px}}
 .k b{{font-size:16px;display:block;font-weight:600;white-space:nowrap}} .k small{{color:var(--mu);font-weight:400;font-size:12px}} .k span{{color:var(--mu);font-size:11px}} .cn span{{font-size:15px;color:inherit;margin-right:6px}}
 .mini{{height:4px;background:var(--ln);border-radius:3px;margin:4px 0 3px;overflow:hidden}} .mini i{{display:block;height:100%;background:var(--ok)}}
 section{{background:var(--cd);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;margin:10px 0;min-width:0}}

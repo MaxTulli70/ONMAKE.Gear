@@ -7,7 +7,7 @@ import type { Attivo, Dati, Passo, Sessione } from '../../types'
 const colMod = (m: string, eff = '') => /haiku/i.test(m) ? '#5f9a6c' : /sonnet/i.test(m) ? (/high|max/.test(eff) ? '#8a78b0' : '#5c82a8') : /opus/i.test(m) ? '#c0714f' : undefined
 const COL: Record<string, string> = { light: '#7bb8e8', medium: '#6fc08a', high: '#e8b64a', opus: '#a78bd0', max: '#d9694f' }
 // Same as plugin.json: the engine does not hand the version to the module.
-const VERSIONE = '0.8.2'
+const VERSIONE = '0.8.3'
 const DATA = '01/01/2027' // date of this version, shown next to it
 const GRIGIO = '#9a9aa5'
 const dati = atom({ plugin: 'onmake-gear', key: 'dati' } as const, null)
@@ -542,7 +542,7 @@ function svgRiga(d: Dati, tinta: boolean, compact: boolean, p: Passo | null, lav
   }
   // Metrics cells, then model, saving and Opt. bars: one block next to the arrows.
   const corto = (s: string, n: number) => s.slice(0, n) // cut at the slot edge, never with dots
-  const tokAg = d.righe.reduce((a, r) => a + (r.tok || 0), 0)
+  const tokAg = d.tokag ?? 0
   // Fixed cells (shared by the left block and the right block): every datum has its own slot (small label above, value below, colour or bar), so nothing moves while it is read.
   const secV = adesso && inizioTurno ? Math.round((adesso - Date.parse(inizioTurno)) / 1000) : 0
   const vel = lavora && vivoTok > 0 && secV > 5 ? `${kt(Math.round(vivoTok / (secV / 60)))}/min` : '–'
@@ -569,7 +569,7 @@ function svgRiga(d: Dati, tinta: boolean, compact: boolean, p: Passo | null, lav
   // Model and effort the chat is using now, then the tokens of the current job per model.
   const mod = p?.model || d.chat
   // One fixed slot: the model in use and its tokens (the live job while it works, else the model's tokens in this view).
-  { const nomeM = nomeModello(mod || d.chat).split(' ')[0], tkM = lavora && vivoTok > 0 ? conta('vivo', vivoTok) : ((d.tokmod ?? []).find(([m]) => m === mod)?.[1] ?? d.stok ?? d.tok ?? 0)
+  { const nomeM = nomeModello(mod || d.chat).split(' ')[0], tkM = lavora && vivoTok > 0 ? conta('vivo', vivoTok) : (d.tokmod ?? []).reduce((a, [m, n]) => a + (nomeModello(m).split(' ')[0] === nomeM ? n : 0), 0)
     colonna(nomeM, tinta ? colMod(mod || d.chat) : undefined, `${ktc(tkM)}tk`) }
   // Saving bar, same drawing as the Opt. bar, after the model, before the Opt. bar.
   sp(x > 0 ? 2 : 0)
@@ -1051,7 +1051,7 @@ export const register: Register = (on, options) => {
     const rs = await read($, reset).catch(() => '')
     const scritta = (s: string, larg = 300) => <Box flexDirection="column">{s.split('\n').map((x, i) => { const g = svgScritta(x, undefined, larg); return <Svg key={String(i)} source={g.source} alt={x} width={g.width} height={18} /> })}</Box>
     // Facts of the current job (since your last message): time active, tokens split chat/agents, steps.
-    const tokAg = d.righe.reduce((a, r) => a + (r.tok || 0), 0)
+    const tokAg = d.tokagl ?? 0
     const oraJ = await $.clock.now().catch(() => 0)
     // start of this turn: from turn.start, or (after a reload of the mod) from the oldest action seen in this turn
     const at0 = (await read($, attivo).catch(() => null))?.t0 ?? 0
