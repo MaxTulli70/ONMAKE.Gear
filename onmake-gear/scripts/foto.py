@@ -69,7 +69,7 @@ def turni(eventi):
             if not t:
                 continue
             if chi == "UTENTE" or not out:
-                out.append([" ".join(t.split())[:110].replace("|", "/") if chi == "UTENTE" else "(seguito)", (d.get("timestamp") or "")[:16], []])
+                out.append([" ".join(t.split())[:110].replace("|", "/") if chi == "UTENTE" else "(seguito) " + " ".join(t.split())[:90].replace("|", "/"), (d.get("timestamp") or "")[:16], []])
             for k, l in enumerate(x for x in t.split("\n") if x.strip()):
                 out[-1][2] += textwrap.wrap((chi + " " if chi == "·" else f"{chi}: " if k == 0 else "  ") + l.rstrip(), CARATTERI) or []
     return out
@@ -153,15 +153,35 @@ def fotografa(eventi, cart):
     return len(nuove), sum(int(x[3]) for x in cat[len(cat) - len(nuove):])
 
 
-def ultima_parte(tr):
-    parte = []
+def ultimo_confine(tr):
+    """Byte da cui comincia la parte dopo l'ultima compattazione (0 se non ce n'è una)."""
+    pos = os.path.getsize(tr)
     for r in dal_fondo(tr):
         if confine(r):
-            break
-        d = leggi(r)
-        if d:
-            parte.append(d)
-    return parte[::-1]
+            return pos
+        pos -= len(r) + 1
+    return 0
+
+
+def segna(cart, byte):
+    with open(os.path.join(cart, "fino"), "w") as f:
+        f.write(str(byte))
+
+
+def parte_nuova(tr, cart):
+    """Eventi non ancora fotografati e il byte a cui si arriva. Si riparte dal segno e non dalla compattazione:
+    Claude Code prepara il riassunto minuti prima, e quello che succede in mezzo resterebbe fuori."""
+    try:
+        da = int(open(os.path.join(cart, "fino")).read())
+    except (OSError, ValueError):
+        da = None
+    if da is None or da > os.path.getsize(tr):
+        da = ultimo_confine(tr)
+    with open(tr, "rb") as f:
+        f.seek(da)
+        b = f.read()
+    b = b[:b.rfind(b"\n") + 1]  # una riga ancora in scrittura si prende la prossima volta
+    return [d for r in b.split(b"\n") if (d := leggi(r))], da + len(b)
 
 
 def promemoria(cart):
@@ -185,7 +205,9 @@ def hook():
     if d.get("hook_event_name") == "SessionStart":
         print(promemoria(cart))
     elif os.path.exists(tr):
-        n, tk = fotografa(ultima_parte(tr), cart)
+        ev, fino = parte_nuova(tr, cart)
+        n, tk = fotografa(ev, cart)
+        segna(cart, fino)
         if n:
             print(json.dumps({"systemMessage": f"Gear: {n} foto della chat salvate e catalogate (~{tk} token se lette tutte)."}, ensure_ascii=False))
 
@@ -202,6 +224,7 @@ def main(a):
         # shortcut: tiene in memoria solo gli eventi di dialogo, non i risultati degli strumenti
         ev = [d for r in itertools.dropwhile(lambda r: not confine(r), dal_fondo(tr)) if b'"tool_result"' not in r[:3000] and (d := leggi(r)) and (d.get("type") in ("user", "assistant") or (d.get("attachment") or {}).get("type") == "queued_command")]
         n, tk = fotografa(ev[::-1], cart)
+        segna(cart, ultimo_confine(tr))
         print(f"{n} foto in {cart}, ~{tk} token in tutto")
     elif a[0] == "cerca" and len(a) > 2:
         par = [x.lower() for x in a[2:]]

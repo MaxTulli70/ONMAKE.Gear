@@ -42,12 +42,16 @@ with tempfile.TemporaryDirectory() as d:
     tr = scrivi("12345678-abc.jsonl", [u2("vecchia"), CONFINE, u2("non toccare mai il sito"), u("Another Claude session sent a message"),
         a(1, [{"type": "text", "text": "ok\n" * 90}, {"type": "tool_use", "name": "Edit", "input": {"file_path": "f.py"}}]),
         {"type": "attachment", "timestamp": ORA, "attachment": {"type": "queued_command", "origin": {"kind": "human"}, "prompt": "la password è Abc123!x"}}])
-    for giro in (1, 2):
+    for giro in (1, 2, 3):
+        if giro == 2:  # il riassunto si prepara prima: «in mezzo» arriva dopo la foto e prima della compattazione
+            with open(tr, "a", encoding="utf-8") as f:
+                f.writelines(json.dumps(x) + "\n" for x in (u2("in mezzo"), CONFINE, u2("dopo")))
         subprocess.run([sys.executable, QUI + "/foto.py"], input=json.dumps({"hook_event_name": "PreCompact", "transcript_path": tr, "cwd": d}), text=True, check=True, capture_output=True)
     c = TMP + "/12345678"
     cat = foto.leggi_catalogo(c)
     tutto = "".join(open(f"{c}/{x[0]}.txt", encoding="utf-8").read() for x in cat) + open(c + "/catalogo.txt", encoding="utf-8").read()
-    assert [x[0] for x in cat] == [f"{i + 1:03d}" for i in range(len(cat))] and len(cat) == 4, cat
+    assert [x[0] for x in cat] == [f"{i + 1:03d}" for i in range(len(cat))] and len(cat) == 3, cat
+    assert tutto.count("UTENTE: in mezzo") == tutto.count("UTENTE: dopo") == tutto.count("UTENTE: non toccare") == 1, "niente buchi e niente doppioni"
     assert cat[0][1] == "5" and "vecchia" not in tutto and "Another" not in tutto and "Edit: f.py" in tutto
     assert "Abc123" not in tutto and "•••" in tutto
     r = subprocess.run([sys.executable, QUI + "/foto.py", "valore", c, "1", "2"], capture_output=True, text=True)
