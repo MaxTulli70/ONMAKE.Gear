@@ -1,1 +1,13 @@
-{"name":"onmake","owner":{"name":"ONMAKE"},"plugins":[{"name":"onmake-gear","source":"./onmake-gear","description":"ONMAKE Gear: right model, matched effort, fewer tokens, excellent quality"}]}
+{
+ "name": "onmake",
+ "owner": {
+  "name": "ONMAKE"
+ },
+ "plugins": [
+  {
+   "name": "onmake-gear",
+   "source": "./onmake-gear",
+   "description": "The right model at the right moment: lowest gear first, long chats remembered as numbered pictures, live bar and panel"
+  }
+ ]
+}

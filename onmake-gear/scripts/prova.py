@@ -39,6 +39,8 @@ with tempfile.TemporaryDirectory() as d:
         o = subprocess.run([sys.executable, QUI + "/limiti.py"], input=json.dumps({"hook_event_name": "PostToolUse", "tool_name": "Read", "tool_response": r}), text=True, capture_output=True).stdout
         assert bool(o) == atteso
     assert foto.valore('(seguito) non toccare mai') == 3 and foto.valore('non toccare mai') == 5
+    for t, v in (("Rule: never change it", 5), ("don't touch the site", 5), ("I don't know", 3), ("ne change jamais", 5), ("Decision: 5 seconds", 4), ("how does it work?", 3), ("come funziona?", 3)):
+        assert foto.valore(t) == v, t
     # lettura ridotta: a pezzi, con una riga a metà o un'aggiunta interrotta, dà lo stesso della lettura intera
     prima = [u("<x>s</x>fai"), u("<x>solo sistema</x>"), a(5, [{"type": "tool_use", "name": "TodoWrite", "input": {"todos": [{"status": "pending"}]}}])]
     p = scrivi("r.jsonl", prima)

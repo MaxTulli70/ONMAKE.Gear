@@ -23,8 +23,11 @@ SEGRETI = (
     (re.compile(r"\b(sk-|ghp_|github_pat_|xox[bap]-|AKIA|AIza|hawk\.)[\w.-]{8,}"), r"\1•••"),
     (re.compile(r"\b(password|passwd|pass|pwd|token|api[ _-]?key|secret|chiave)(\s*(?:è|:|=)\s*)(?=\S*[\d\W_])\S{5,}", re.I), r"\1\2•••"),
 )
-VALORI = ((5, r"\b(mai|sempre|stop|ferm[aoi]|vietat\w+|non (si|devi|voglio|fare|metter\w*|tocca\w*)|regola|ordine|ricorda)\b"),
-          (4, r"\b(pubblica\w*|decid\w+|decisione|rimane|voglio|deve|dobbiamo|usa\w*|metti|togli\w*)\b"))
+VALORI = ((5, r"\b(mai|sempre|stop|ferm[aoi]|vietat\w+|non (si|devi|voglio|fare|metter\w*|tocca\w*)|regola|ordine|ricorda"
+              r"|never|always|forbidden|must not|do not|don['’]t (change|touch|use|delete|remove|push|publish|add)|rule|remember"
+              r"|nie|niemals|immer|verboten|regel|jamais|toujours|interdit\w*|règle|nunca|siempre|prohibid\w+|regla|recuerda)\b"),
+          (4, r"\b(pubblica\w*|decid\w+|decisione|rimane|voglio|deve|dobbiamo|usa\w*|metti|togli\w*"
+              r"|publish\w*|decision|must|should|use|add|entscheid\w+|entscheidung|muss|publi(e|er|ez|ca|car)|décid\w+|décision|doit|decisión|debe)\b"))
 
 
 def pulisci(t):

@@ -77,7 +77,8 @@ def ridotte(path):
         da = json.loads(b[k:fine])["fino"] if fine else 0
         if da > grande:  # trascrizione sostituita
             da = fine = 0
-        righe = [json.loads(r) for r in b[:fine].split(b"\n") if r and not r.startswith(b'{"fino"')]
+        # una lettura sola di tutto l'elenco: riga per riga costa il triplo
+        righe = json.loads(b"[" + b",".join(r for r in b[:fine].split(b"\n") if r and not r.startswith(b'{"fino"')) + b"]")
         f.seek(fine)
         f.truncate()
         with open(path, "rb") as g:

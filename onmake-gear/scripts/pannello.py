@@ -459,7 +459,7 @@ section{{background:var(--cd);border:1px solid var(--ln);border-radius:10px;padd
 .wf{{display:flex;flex-direction:column;align-items:center}} .ar{{color:var(--mu);font-style:normal;display:block;text-align:center;line-height:16px;font-size:12px}} .ar.big{{font-size:16px;margin:4px 0}}
 .lns{{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;width:100%}} .ln{{background:var(--bg);border-radius:9px;padding:8px}}
 .ln h3{{font-size:11px;font-weight:600;color:var(--mu);margin:0 0 6px}} .ln h3 span{{background:var(--ln);border-radius:8px;padding:0 6px;margin-left:4px}}
-.nd{{background:var(--cd);border:1px solid var(--ln);border-left:4px solid var(--c);border-radius:8px;padding:6px 9px;min-width:0}} .nd.root{{--c:var(--ac);min-width:220px;text-align:center;border-left-width:1px;border-top:3px solid var(--ac)}}
+.nd{{background:var(--cd);border:1px solid var(--ln);border-radius:8px;padding:6px 9px;min-width:0}} .nd.root{{--c:var(--ac);min-width:220px;text-align:center}}
 .nh{{font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}} .nh em{{font-style:normal;font-weight:400;color:var(--mu);margin-left:6px;font-size:11px}}
 .nx{{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}} .nf{{font-size:11px;color:var(--mu)}}
 .nd.lavora{{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent)}} .nd.interrotto,.nd.completato{{opacity:.7}}

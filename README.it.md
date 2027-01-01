@@ -1,79 +1,102 @@
-# ONMAKE Gear (italiano)
+<p align="center"><img src="docs/gear-hero.it.png" alt="ONMAKE Gear: cinque marce da LIGHT a MAX più la REVERSE. Si parte dalla prima." width="100%"></p>
 
-Il modello giusto al momento giusto per il compito dato, con l'effort allineato al compito: un lavoro ottimo con token ottimizzati, verso il risparmio, con qualità di lavoro eccellente.
+# ONMAKE Gear
 
-![ONMAKE Gear: livelli LIGHT, MEDIUM, HIGH, OPUS (progetti), MAX (un solo passo di picco); si parte da LIGHT, si sale se il controllo fallisce, si scende quando il lavoro si semplifica; REVERSE torna a STATO.md e corregge da LIGHT](docs/gear-schema.it.svg)
+[English](README.md) · [onmake.it](https://www.onmake.it/it/gear/) · licenza MIT · versione 0.8.4
 
-
-## Cosa fa (IT)
-
-All'avvio di ogni sessione di Claude Code, ONMAKE Gear dà alla sessione una regola:
-
-- sceglie la coppia modello + effort più bassa che garantisce qualità eccellente;
-- sale se il controllo fallisce o il compito è più difficile, scende a passo difficile finito;
-- per un passo molto complesso usa un picco di effort, solo per quel passo, poi torna alla coppia normale;
-- tiene un file `STATO.md` breve per ogni lavoro (deciso, fatto, manca, file toccati), da leggere a inizio sessione al posto della conversazione intera;
-- cambia modello solo tra un'operazione e l'altra, e avvisa in una riga.
-
-| Livello | Modello | Effort | Agenti per tipo di lavoro |
-|---|---|---|---|
-| LIGHT | Haiku | basso | `gear-reader` (letture, ricerche, stato), `gear-tester` (test e controlli) |
-| MEDIUM | Sonnet | basso, poi medio | `gear-editor` (file e righe noti), `gear-writer` (testi, documentazione) |
-| HIGH | Sonnet | basso, poi alto | `gear-debugger` (bug da capire), `gear-reviewer` (revisione del codice) |
-| OPUS | Opus | basso, poi alto | `gear-designer` (interfacce), `gear-architect` (progetti), `gear-standards` e `gear-security` (partono da medio) |
-| MAX | Opus | massimo, un solo passo | `gear-max` |
-
-Il tipo di lavoro sceglie il modello; l'effort parte basso quando il lavoro si può fare così e sale solo se il controllo fallisce. I progetti (progettazione, architettura, un'interfaccia nuova) partono direttamente da OPUS. REVERSE corregge gli errori partendo da LIGHT.
-
-La chat decide, fase per fase, quale modello conviene al lavoro e può affidare una fase all'agente gear corrispondente; è un suggerimento alla chat, non un obbligo.
-
-## Installazione
+**Un plugin per Claude Code che sceglie la marcia giusta per ogni lavoro.** Parte dal modello più leggero che può farlo bene, sale solo se un controllo fallisce e torna giù appena il passo difficile è finito. Ricorda le chat lunghe senza rileggerle e ti mostra, mentre lavori, chi sta usando i token.
 
 ```
 claude plugin marketplace add MaxTulli70/ONMAKE.Gear
 claude plugin install onmake-gear@onmake
 ```
 
-Versione 0.8.3, in prova.
+## Le marce
 
-**Novità della 0.7: chat lunghe che costano meno.** Ogni messaggio rilegge tutta la chat, quindi ora Gear ne tiene d'occhio la lunghezza.
-- Avvisa quando il contesto arriva al 60% della soglia che scegli, quando un risultato è molto lungo e quando girano troppi agenti, un agente Opus o un workflow i cui agenti usano il modello della chat. Avvisa, non blocca mai.
-- Prima di un `/compact` fotografa il dialogo in `~/.config/onmake-gear/foto`, fuori dai tuoi progetti: foto numerate a tre colonne (circa un terzo dei token del testo, misurato su una chat vera) e un `catalogo.txt` con numero, valore, data, token e argomento. L'AI cerca nel catalogo e apre solo la foto che serve. Tutto in locale, senza AI; serve Pillow, altrimenti restano i testi. Le foto contengono i tuoi messaggi (password e chiavi riconosciute vengono coperte, ma non è una garanzia): tienile fuori dai repository pubblici.
-- `python3 onmake-gear/scripts/limiti.py compatta-auto` fa compattare la chat da sola alla soglia. Scrive `autoCompactWindow` in `~/.claude/settings.json`; lo fa anche cambiare profilo o soglia.
-- I plugin dell'account nell'app desktop possono restare spenti: l'AI cerca la skill con `plugin.py cerca`, la legge subito e accende il plugin solo se servono i suoi connettori.
-- `/gear-limiti` mostra o cambia profilo (auto, leggero, normale, progetto) e soglie.
-- `/gear-immagine` trasforma gli screenshot in testo leggero con il riconoscimento del Mac, e PDF, DOCX, XLSX e PPTX con [MarkItDown](https://github.com/microsoft/markitdown), da installare a parte.
-- Il pannello conta giusti gli agenti finiti.
+| Marcia | Modello | Effort | Agenti |
+|---|---|---|---|
+| **1 LIGHT** | Haiku | basso | `gear-reader` letture, ricerche, stato · `gear-tester` test e controlli |
+| **2 MEDIUM** | Sonnet | basso, poi medio | `gear-editor` modifiche con file e righe noti · `gear-writer` testi e documentazione |
+| **3 HIGH** | Sonnet | basso, poi alto | `gear-debugger` bug da capire · `gear-reviewer` revisione del codice |
+| **4 OPUS** | Opus | basso, poi alto | `gear-architect` progetti · `gear-designer` interfacce · `gear-standards` calcoli e norme · `gear-security` sicurezza |
+| **5 MAX** | Opus | massimo | `gear-max`, per un solo passo di picco |
+| **R REVERSE** | | | torna all'ultimo stato buono e corregge ripartendo dalla prima |
 
-**Barra e pannello.** In Claude Code una barra sopra il campo di scrittura mostra, nella riga principale (desktop):
-- cinque barre di marcia da LIGHT a MAX con quella attuale piena, il nome della marcia e una freccia con l'ultimo salto, su o giù;
-- durante il lavoro lo strumento attuale e il bersaglio con la durata, oppure "thinking"; a riposo "ready";
-- il modello della chat, una barra di effort (low, medium, high, max), i token per modello o il totale e l'indice di ottimizzazione.
+I lavori piccoli restano nella chat, senza agenti. I progetti partono direttamente dalla quarta. Ogni cambio avviene fra un'operazione e l'altra ed è annunciato in una riga. È una guida per la chat, che decide fase per fase.
 
-Pulsanti: il logo ONMAKE apre onmake.it; la freccia apre il menu a tendina; ↗ apre il pannello HTML nel browser.
+Ogni lavoro tiene uno `STATO.md` breve (deciso, fatto, manca, file toccati): la sessione dopo legge quello, non tutta la conversazione.
 
-<p align="center"><img src="docs/gear-barra.png" alt="Gear bar" width="780"></p>
+## La memoria a foto
 
-<p align="center"><img src="docs/gear-pannello.png" alt="Gear panel" width="780"></p>
+Ogni messaggio fa rileggere la chat, quindi una chat lunga è ciò che costa di più. Prima di ogni compattazione Gear fotografa il dialogo in immagini numerate e scrive un catalogo. Quando serve un dettaglio di prima, l'AI cerca nel catalogo e apre **solo quella foto**.
 
-Il menu a tendina ha tre viste: live (dall'inizio del turno attuale), workflow (dal reset salvato) e chat totale (tutta la chat). Contiene il contachilometri, un quadrante con le zone L M H O X e una lancetta che segue marcia ed effort (4 passi di effort per marcia).
+<p align="center"><img src="docs/gear-memoria.it.png" alt="Catalogo con numero, valore, data, token e argomento, e sotto la foto 001 a tre colonne" width="100%"></p>
 
-L'indice di ottimizzazione va da 0 a 100. Pesi: agenti light 1, medium 2, high 3, opus 5; chat Haiku 1, Sonnet 2, altro 5. Verde da 50, giallo da 20. "Modelli leggeri" mostra i token fatti dagli agenti light, medium e high con la percentuale sul totale: è lavoro spostato su modelli meno cari, non token in meno. "Riletti dalla chat" sono i token di cache riletti a ogni messaggio: è la voce che cala compattando prima.
+Ogni argomento ha un valore, da 1 a 5:
 
-"↺ nuovo workflow" chiede conferma (OK / annulla); la domanda sparisce dopo 6 secondi. Il reset non cancella la chat, riparte solo la vista workflow.
+| Valore | Cosa | Come viene trattato |
+|---|---|---|
+| **5** | ordini e divieti dell'utente | riproposti dopo ogni compattazione; l'AI non può abbassarli |
+| **4** | decisioni e lavoro in corso | letti quando si riprende |
+| **3** | lavoro normale | letto se serve |
+| **2** | dettagli e continuazioni | solo cercandoli |
+| **1** | registri | solo cercandoli |
 
-Lingue: italiano (predefinita), inglese, tedesco, francese, spagnolo, da scegliere nella guida; "? guida" apre una breve spiegazione.
+Il valore iniziale viene dalle parole che usi (italiano, inglese, tedesco, francese, spagnolo) e si può correggere.
 
-I dati si aggiornano al massimo ogni 8 secondi e sono letti dalle trascrizioni locali, senza rete. I prezzi sono in `~/.config/onmake-gear/prezzi.json`.
+## La barra e il pannello
 
-Pannello: `python3 onmake-gear/scripts/pannello.py --cartella DIR [--sessione ID] [--json | --html FILE]`, oppure `/gear-pannello`.
+Sopra il campo di scrittura una barra mostra marcia, strumento in uso, agenti, token e indice di ottimizzazione. Si apre a tendina con tre viste: live, workflow, totale chat.
 
-**Riga di stato.** Mostra la marcia attuale, es. `⚙ LIGHT ▼` (freccia = ultimo salto su/giù, `⚙ –` = nessun sotto-agente gear). L'app desktop non la mostra; nel terminale si attiva così: in `~/.claude/settings.json` metti `statusLine` = `{"type":"command","command":"python3 /percorso/onmake-gear/scripts/statusline.py"}`.
+<p align="center"><img src="docs/gear-barra.it.png" alt="La barra di Gear aperta: contagiri, tabella degli agenti e chi ha usato i token" width="100%"></p>
 
-## Contatore token
-`python3 onmake-gear/scripts/contatore.py [trascrizione.jsonl]` mostra i token per modello e per livello gear (solo python3 standard). Claude Code salva l'uso dei sotto-agenti in file propri (`<sessione>/subagents/agent-*.jsonl`, tipo nel `.meta.json`): i sotto-agenti sono contati a parte e la chat principale è una riga sola. I duplicati dello streaming sono uniti per id messaggio.
+Il tasto ↗ apre il pannello nel browser: agenti uno per uno, linea del tempo, token per modello e per marcia, costo stimato. Si aggiorna ogni 5 secondi.
+
+<p align="center"><img src="docs/gear-pannello.it.png" alt="Il pannello di Gear: marcia, agenti, tempo, token, costo stimato e tabella delle marce" width="100%"></p>
+
+## I plugin restano spenti finché non servono
+
+Con molti plugin nell'app desktop, ogni chat si porta dietro l'elenco di tutte le loro skill. Gear può tenerli spenti: l'AI cerca la skill, la legge e la usa subito. Accende il plugin solo se servono i suoi connettori, e quelli di sicurezza non può spegnerli.
+
+## Misure
+
+| Cosa | Risultato | Come è stato misurato |
+|---|---|---|
+| Chat in foto invece che in testo | circa 66% di token in meno | stima su una parte di una chat di lavoro vera |
+| Ritrovare un dettaglio | 5 risposte giuste su 5, 4 foto aperte su 401 | un'AI che non conosceva la chat, a cui era stato spiegato come cercare |
+| Skill elencate all'avvio | da 1.161 a 186 | un account con 112 plugin, 110 spenti |
+| Aggiornare barra e pannello | da 3,6 a 0,4 secondi | trascrizione di 522 MB, rispetto alla 0.8.2 |
+
+Sono misure nostre su casi nostri: il risultato cambia con il lavoro e con la lunghezza delle chat. «Modelli leggeri», nella barra, è la quota di token spostata su modelli meno cari, non token in meno. I costi sono stime calcolate con i prezzi in `~/.config/onmake-gear/prezzi.json`.
+
+## Comandi
+
+| Comando | A cosa serve |
+|---|---|
+| `/gear-limiti` | mostra o cambia profilo (auto, leggero, normale, progetto) e soglie |
+| `/gear-immagine` | trasforma screenshot, PDF, DOCX, XLSX e PPTX in testo leggero |
+| `/gear-pannello` | apre il pannello |
+| `/gear-off` · `/gear-on` | spegne e riaccende Gear |
+| `scripts/foto.py cerca <chat> parola` | cerca nel catalogo; `<chat>` sono le prime 8 cifre della sessione |
+| `scripts/plugin.py stato` · `cerca` · `accendi` · `spegni` | governa i plugin dell'account |
+| `scripts/contatore.py` | token per modello e per marcia |
+
+Gear avvisa quando il contesto arriva al 60% della soglia scelta, quando un risultato è molto lungo e quando girano troppi agenti. Avvisa, non blocca.
+
+## Dati e requisiti
+
+- **Gear lavora sul tuo computer.** Legge le trascrizioni locali di Claude Code e non usa la rete. Una foto entra nella chat solo quando l’AI la apre, come ogni altro file.
+- **Le foto contengono i tuoi messaggi.** Stanno in `~/.config/onmake-gear/foto`, fuori dai progetti. Password e chiavi riconosciute vengono coperte, ma non è una garanzia.
+- **Modifiche alle impostazioni.** Accendere e spegnere plugin, o cambiare soglia, scrive in `~/.claude/settings.json`; per i plugin viene salvata prima una copia.
+- **Requisiti.** Python 3; [Pillow](https://pypi.org/project/pillow/) per le foto (senza, restano i testi); [MarkItDown](https://github.com/microsoft/markitdown) per i documenti. La lettura degli screenshot usa il riconoscimento del Mac.
+- **Lingue** di barra e pannello: italiano, inglese, tedesco, francese, spagnolo.
+
+Nel terminale la marcia si può avere anche nella riga di stato: in `~/.claude/settings.json` metti `"statusLine": {"type": "command", "command": "python3 /percorso/onmake-gear/scripts/statusline.py"}`.
 
 ## Altre AI
-Per opencode, DeepSeek Harness (dsh), Codex, Gemini, Cursor: `sh portabile/installa-altre-ai.sh` aggiunge un blocco di regole compatto (`portabile/GEAR-corto.md`) ai loro file di istruzioni esistenti, con backup `*.prima-gear`, ripetibile senza effetti. Per toglierlo: `sh portabile/installa-altre-ai.sh --togli`.
 
-Per Codex c'è una versione apposita, `portabile/GEAR-codex.md`: GPT-6.1 Terra per LIGHT e MEDIUM, GPT-6.1 Sol per HIGH, OPUS e MAX, con i livelli di ragionamento di Codex (Light, medio, alto, molto alto, max; mai ultra). Va incollata in `~/.codex/AGENTS.md`.
+`sh portabile/installa-altre-ai.sh` aggiunge una versione compatta delle regole a opencode, DeepSeek Harness, Codex, Gemini e Cursor, con una copia dei file di prima. `--togli` la rimuove. Per Codex c'è anche [`portabile/GEAR-codex.md`](portabile/GEAR-codex.md), con le marce sui modelli GPT.
+
+## Licenza
+
+MIT. Un progetto di [ONMAKE](https://www.onmake.it).
