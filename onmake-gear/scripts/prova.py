@@ -37,6 +37,7 @@ with tempfile.TemporaryDirectory() as d:
     for r, atteso in (({"type": "image", "file": {"base64": "x" * 90000}}, False), ("x" * 90000, True)):
         o = subprocess.run([sys.executable, QUI + "/limiti.py"], input=json.dumps({"hook_event_name": "PostToolUse", "tool_name": "Read", "tool_response": r}), text=True, capture_output=True).stdout
         assert bool(o) == atteso
+    assert foto.valore('(seguito) non toccare mai') == 3 and foto.valore('non toccare mai') == 5
     # foto: solo dopo l'ultima compattazione, un argomento per messaggio, segreti coperti, numeri che continuano
     u2 = lambda t: dict(u(t), origin={"kind": "human"})
     tr = scrivi("12345678-abc.jsonl", [u2("vecchia"), CONFINE, u2("non toccare mai il sito"), u("Another Claude session sent a message"),

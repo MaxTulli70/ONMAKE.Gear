@@ -76,6 +76,8 @@ def turni(eventi):
 
 
 def valore(arg):
+    if arg.startswith("(seguito)"):  # parole dell'AI: un ordine nasce solo dall'utente
+        return 3
     return next((v for v, rx in VALORI if re.search(rx, arg, re.I)), 3)
 
 
@@ -85,7 +87,7 @@ def pagine(tt):
     for arg, data, righe in tt:
         for k in range(0, len(righe), RIGHE):
             pezzo = righe[k:k + RIGHE]
-            a = arg if k == 0 else f"{arg} (segue {k // RIGHE + 1})"
+            a = arg if k == 0 else f"{arg[:50]} (segue {k // RIGHE + 1}) " + " ".join(next((x for x in pezzo if x.startswith("AI: ")), pezzo[0]).split())[:80].replace("|", "/")
             v = valore(arg) if k == 0 else 2
             if k == 0 and pag and len(pag[-1]["righe"]) + len(pezzo) <= RIGHE // 3 and pag[-1]["v"] == v:
                 pag[-1]["righe"] += [""] + pezzo

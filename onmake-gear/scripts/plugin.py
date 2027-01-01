@@ -76,7 +76,7 @@ def main(a):
                     ok.append((-sum(p in f"{n} {nome}".lower() for p in par), n, nome, desc, f))
         for _, n, nome, desc, f in sorted(ok)[:8]:
             print(f"{n}:{nome} [{'spento' if n in spenti else 'acceso'}] {desc}\n  {f}")
-        print(f"({len(ok)} trovate)")
+        print(f"({len(ok)} trovate)" + ("" if ok else " Le descrizioni sono in inglese: riprova con una o due parole inglesi."))
     else:
         sys.exit(__doc__)
 
