@@ -34,11 +34,11 @@ claude plugin marketplace add MaxTulli70/ONMAKE.Gear
 claude plugin install onmake-gear@onmake
 ```
 
-Versione 0.7.8, in prova.
+Versione 0.7.9, in prova.
 
 **Novità della 0.7: chat lunghe che costano meno.** Ogni messaggio rilegge tutta la chat, quindi ora Gear ne tiene d'occhio la lunghezza.
-- Avvisa quando il contesto supera la soglia che scegli, quando un risultato è molto lungo e quando girano troppi agenti o un agente Opus. Avvisa, non blocca mai.
-- Prima di un `/compact` salva le tue richieste e i file toccati in `GEAR-CHAT.md`, nella cartella di lavoro, con l'indice delle parti. Tutto in locale, senza AI. Il file contiene i tuoi messaggi: tienilo fuori dai repository pubblici.
+- Avvisa quando il contesto arriva al 60% della soglia che scegli, quando un risultato è molto lungo e quando girano troppi agenti, un agente Opus o un workflow i cui agenti usano il modello della chat. Avvisa, non blocca mai.
+- Prima di un `/compact` salva le tue richieste e i file toccati nella cartella `GEAR-CHAT`, un file per chat, con l'indice delle parti. Tutto in locale, senza AI. I file contengono i tuoi messaggi: tienili fuori dai repository pubblici.
 - `python3 onmake-gear/scripts/limiti.py compatta-auto` fa compattare la chat da sola alla soglia. Scrive `autoCompactWindow` in `~/.claude/settings.json`; lo fa anche cambiare profilo o soglia.
 - `/gear-limiti` mostra o cambia profilo (auto, leggero, normale, progetto) e soglie.
 - `/gear-immagine` trasforma gli screenshot in testo leggero con il riconoscimento del Mac, e PDF, DOCX, XLSX e PPTX con [MarkItDown](https://github.com/microsoft/markitdown), da installare a parte.
@@ -57,7 +57,7 @@ Pulsanti: il logo ONMAKE apre onmake.it; la freccia apre il menu a tendina; ↗ 
 
 Il menu a tendina ha tre viste: live (dall'inizio del turno attuale), workflow (dal reset salvato) e chat totale (tutta la chat). Contiene il contachilometri, un quadrante con le zone L M H O X e una lancetta che segue marcia ed effort (4 passi di effort per marcia).
 
-L'indice di ottimizzazione va da 0 a 100. Pesi: agenti light 1, medium 2, high 3, opus 5; chat Haiku 1, Sonnet 2, altro 5. Verde da 50, giallo da 20. Il risparmio mostra i token fatti dagli agenti light, medium e high con la percentuale sul totale.
+L'indice di ottimizzazione va da 0 a 100. Pesi: agenti light 1, medium 2, high 3, opus 5; chat Haiku 1, Sonnet 2, altro 5. Verde da 50, giallo da 20. "Modelli leggeri" mostra i token fatti dagli agenti light, medium e high con la percentuale sul totale: è lavoro spostato su modelli meno cari, non token in meno. "Riletti dalla chat" sono i token di cache riletti a ogni messaggio: è la voce che cala compattando prima.
 
 "↺ nuovo workflow" chiede conferma (OK / annulla); la domanda sparisce dopo 6 secondi. Il reset non cancella la chat, riparte solo la vista workflow.
 

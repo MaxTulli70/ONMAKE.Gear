@@ -28,13 +28,13 @@ The chat decides, phase by phase, which model suits the work and can hand a phas
 claude plugin marketplace add MaxTulli70/ONMAKE.Gear
 claude plugin install onmake-gear@onmake
 ```
-License MIT. Version 0.7.8, in testing.
+License MIT. Version 0.7.9, in testing.
 
 Italiano: see [README.it.md](README.it.md).
 
 **New in 0.7: long chats that cost less.** Every message re-reads the whole chat, so Gear now keeps an eye on its length.
-- It warns when the context goes over a threshold you choose, when a tool result is very long, and when too many agents or an Opus agent are running. It warns, it never blocks.
-- Before a `/compact` it saves your requests and the files touched in `GEAR-CHAT.md`, in the work folder, with an index of its parts. All local, without AI. The file contains your messages: leave it out of public repositories.
+- It warns when the context reaches 60% of the threshold you choose, when a tool result is very long, and when too many agents or an Opus agent are running, or when the agents of a workflow use the chat model. It warns, it never blocks.
+- Before a `/compact` it saves your requests and the files touched in the `GEAR-CHAT` folder, one file per chat, with an index of its parts. All local, without AI. The files contain your messages: leave them out of public repositories.
 - `python3 onmake-gear/scripts/limiti.py compatta-auto` makes the chat compact by itself at the threshold. It writes `autoCompactWindow` in `~/.claude/settings.json`; changing the profile or the threshold does the same.
 - `/gear-limiti` shows or changes profile (auto, leggero, normale, progetto) and thresholds.
 - `/gear-immagine` turns screenshots into light text with the Mac's own text recognition, and PDF, DOCX, XLSX and PPTX with [MarkItDown](https://github.com/microsoft/markitdown), to be installed separately.
@@ -53,7 +53,7 @@ Buttons: the ONMAKE logo opens onmake.it; the arrow opens the dropdown; ↗ open
 
 The dropdown has three views: live (from the start of the current turn), workflow (from the saved reset) and total chat (the whole chat). It holds the speedometer, a dial with zones L M H O X and a needle that follows gear and effort (4 effort steps per gear).
 
-The optimization index goes from 0 to 100. Weights: agents light 1, medium 2, high 3, opus 5; chat Haiku 1, Sonnet 2, other 5. Green from 50, yellow from 20. Savings shows the tokens done by light, medium and high agents with their percent of the total.
+The optimization index goes from 0 to 100. Weights: agents light 1, medium 2, high 3, opus 5; chat Haiku 1, Sonnet 2, other 5. Green from 50, yellow from 20. "Lighter models" shows the tokens done by light, medium and high agents with their percent of the total: work moved to cheaper models, not fewer tokens. "Re-read by the chat" is the cache re-read at every message: the figure that drops when you compact earlier.
 
 "↺ nuovo workflow" asks for confirmation (OK / annulla); the question disappears after 6 seconds. Reset does not delete the chat, it only restarts the workflow view.
 

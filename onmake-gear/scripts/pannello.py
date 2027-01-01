@@ -342,7 +342,7 @@ TR = {  # testo visibile: (it, en, de, fr, es)
     "effort": ("effort", "effort", "Aufwand", "effort", "esfuerzo"),
     "tabag": ("Tabella agenti", "Agents table", "Agenten-Tabelle", "Tableau des agents", "Tabla de agentes"),
     "marce": ("Marce", "Levels", "Gänge", "Vitesses", "Marchas"),
-    "risp2": ("risp. token agenti bassi", "sav. low-agent tokens", "Ersp. Token niedriger Agenten", "écon. tokens agents bas", "ahor. tokens agentes bajos"),
+    "risp2": ("token su modelli leggeri", "tokens on lighter models", "Token auf leichteren Modellen", "tokens sur modèles légers", "tokens en modelos ligeros"),
     "e_low": ("basso", "low", "niedrig", "bas", "bajo"), "e_medium": ("medio", "medium", "mittel", "moyen", "medio"),
     "e_high": ("alto", "high", "hoch", "haut", "alto"), "e_xhigh": ("extra", "extra", "extra", "extra", "extra"), "e_max": ("max", "max", "max", "max", "max"),
     "v_live": ("live", "live", "live", "live", "live"),

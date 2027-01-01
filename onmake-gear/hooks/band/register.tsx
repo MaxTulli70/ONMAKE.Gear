@@ -7,8 +7,8 @@ import type { Attivo, Dati, Passo, Sessione } from '../../types'
 const colMod = (m: string, eff = '') => /haiku/i.test(m) ? '#5f9a6c' : /sonnet/i.test(m) ? (/high|max/.test(eff) ? '#8a78b0' : '#5c82a8') : /opus/i.test(m) ? '#c0714f' : undefined
 const COL: Record<string, string> = { light: '#7bb8e8', medium: '#6fc08a', high: '#e8b64a', opus: '#a78bd0', max: '#d9694f' }
 // Same as plugin.json: the engine does not hand the version to the module.
-const VERSIONE = '0.6.226'
-const DATA = '03/11/2026' // date of this version, shown next to it
+const VERSIONE = '0.7.9'
+const DATA = '01/01/2027' // date of this version, shown next to it
 const GRIGIO = '#9a9aa5'
 const dati = atom({ plugin: 'onmake-gear', key: 'dati' } as const, null)
 // Model and effort of the main chat's last model request, as the engine sends it.
@@ -109,7 +109,7 @@ const TR: Record<string, Record<string, string>> = {
     'resta': 'left',
     'velocità': 'speed',
     'tk ag.': 'ag. tk',
-    'risp.': 'sav.',
+    'legg.': 'light',
     'in attesa': 'idle',
     'Marce': 'Levels',
     'basso': 'low',
@@ -166,9 +166,8 @@ const TR: Record<string, Record<string, string>> = {
     'Nessun agente: lavora solo la chat.': 'No agents: only the chat is working.',
     'attiva': 'active',
     'indice ottimizzazione': 'optimization index',
-    'risparmio': 'saved',
-    'sotto Opus': 'below Opus',
-    'su modelli sotto Opus': 'on models below Opus',
+    'modelli leggeri': 'lighter models',
+    'riletti dalla chat': 're-read by the chat',
     'meno dello 0,1': 'less than 0.1',
     '<0,1': '<0.1',
     'chi ha usato i token': 'who used the tokens',
@@ -203,7 +202,7 @@ const TR: Record<string, Record<string, string>> = {
     'resta': 'Rest',
     'velocità': 'Tempo',
     'tk ag.': 'Ag.-Tk',
-    'risp.': 'Ersp.',
+    'legg.': 'leicht',
     'in attesa': 'Ruhe',
     'Marce': 'Gänge',
     'basso': 'niedrig',
@@ -260,9 +259,8 @@ const TR: Record<string, Record<string, string>> = {
     'Nessun agente: lavora solo la chat.': 'Keine Agenten: nur der Chat arbeitet.',
     'attiva': 'aktiv',
     'indice ottimizzazione': 'Optimierungsindex',
-    'risparmio': 'gespart',
-    'sotto Opus': 'unter Opus',
-    'su modelli sotto Opus': 'mit Modellen unter Opus',
+    'modelli leggeri': 'leichtere Modelle',
+    'riletti dalla chat': 'von der Chat neu gelesen',
     'meno dello 0,1': 'weniger als 0,1',
     '<0,1': '<0,1',
     'chi ha usato i token': 'wer die Tokens verbraucht hat',
@@ -297,7 +295,7 @@ const TR: Record<string, Record<string, string>> = {
     'resta': 'reste',
     'velocità': 'vitesse',
     'tk ag.': 'tk ag.',
-    'risp.': 'écon.',
+    'legg.': 'léger',
     'in attesa': 'repos',
     'Marce': 'Vitesses',
     'basso': 'bas',
@@ -354,9 +352,8 @@ const TR: Record<string, Record<string, string>> = {
     'Nessun agente: lavora solo la chat.': 'Aucun agent : seul le chat travaille.',
     'attiva': 'actif',
     'indice ottimizzazione': 'indice d\'optimisation',
-    'risparmio': 'économie',
-    'sotto Opus': 'sous Opus',
-    'su modelli sotto Opus': 'sur des modèles sous Opus',
+    'modelli leggeri': 'modèles légers',
+    'riletti dalla chat': 'relus par le chat',
     'meno dello 0,1': 'moins de 0,1',
     '<0,1': '<0,1',
     'chi ha usato i token': 'qui a utilisé les tokens',
@@ -391,7 +388,7 @@ const TR: Record<string, Record<string, string>> = {
     'resta': 'resta',
     'velocità': 'velocidad',
     'tk ag.': 'tk ag.',
-    'risp.': 'ahor.',
+    'legg.': 'liger.',
     'in attesa': 'reposo',
     'Marce': 'Marchas',
     'basso': 'bajo',
@@ -448,9 +445,8 @@ const TR: Record<string, Record<string, string>> = {
     'Nessun agente: lavora solo la chat.': 'Ningún agente: trabaja solo el chat.',
     'attiva': 'activo',
     'indice ottimizzazione': 'índice de optimización',
-    'risparmio': 'ahorro',
-    'sotto Opus': 'bajo Opus',
-    'su modelli sotto Opus': 'en modelos bajo Opus',
+    'modelli leggeri': 'modelos ligeros',
+    'riletti dalla chat': 'releídos por el chat',
     'meno dello 0,1': 'menos de 0,1',
     '<0,1': '<0,1',
     'chi ha usato i token': 'quién usó los tokens',
@@ -499,11 +495,11 @@ function spiega(ora: Attivo) {
 // Language buttons are flags: real text, so the focus box is exactly the button.
 const BANDIERA: Record<string, string> = { it: '🇮🇹', en: '🇺🇸', de: '🇩🇪', fr: '🇫🇷', es: '🇪🇸' }
 const GUIDA: Record<string, string[]> = {
-  it: ['BARRA', 'scala a sinistra e tachimetro: marcia 1 HAIKU, 2 SONNET, 3 HIGH, 4 OPUS, 5 MAX', '▶ lavora · ⏸ agente fermo · ■ a riposo', 'lavoro: cosa fa adesso e da quanto tempo', 'passi, resta: passi fatti della lista e tempo che manca', 'agenti: ▶ lavorano · ⏸ fermi · ✓ finiti · ✗ interrotti', 'tk ag.: token degli agenti · velocità: token al minuto', 'ultracode: compare solo se è acceso', 'Sonnet: modello e token della chat', 'risp.: token di agenti Haiku e Sonnet sul totale', 'Opt.: 0 tutto Opus, 100 tutto Haiku (verde ≥50)', 'PANNELLO', 'live: turno in corso · workflow: dal reset · totale: chat', 'tachimetro: ago su marcia ed effort (5 tacche per marcia)', 'tabella agenti: agenti e token di ogni marcia (non la chat)', 'bandiere: lingua del pannello', '↗ apre la pagina nel browser: 3 viste, si aggiorna ogni 5 s', 'la tabella agenti ha numero, durata e orario di ognuno'],
-  en: ['BAR', 'left scale and speedometer: gear 1 HAIKU, 2 SONNET, 3 HIGH, 4 OPUS, 5 MAX', '▶ working · ⏸ agent stopped · ■ idle', 'work: what it does now and for how long', 'steps, left: steps done of the list and time to go', 'agents: ▶ working · ⏸ stopped · ✓ done · ✗ interrupted', 'ag. tk: agent tokens · speed: tokens per minute', 'ultracode: shown only when it is on', 'Sonnet: the chat model and its tokens', 'sav.: tokens by Haiku and Sonnet agents over the total', 'Opt.: 0 all Opus, 100 all Haiku (green ≥50)', 'PANEL', 'live: current turn · workflow: since reset · total: chat', 'speedometer: needle on gear and effort (5 steps per gear)', 'agents table: agents and tokens of each gear (not the chat)', 'flags: language of the panel', '↗ opens the page in the browser: 3 views, updates every 5 s', 'the agents table has number, duration and time of each'],
-  de: ['LEISTE', 'Skala links und Tacho: Gang 1 HAIKU, 2 SONNET, 3 HIGH, 4 OPUS, 5 MAX', '▶ arbeitet · ⏸ Agent gestoppt · ■ Ruhe', 'Arbeit: was jetzt läuft und seit wann', 'Schritte, Rest: erledigte Schritte und verbleibende Zeit', 'Agenten: ▶ arbeiten · ⏸ gestoppt · ✓ fertig · ✗ abgebrochen', 'Ag.-Tk: Token der Agenten · Tempo: Token pro Minute', 'ultracode: nur sichtbar, wenn aktiv', 'Sonnet: Modell des Chats und seine Token', 'Ersp.: Token von Haiku- und Sonnet-Agenten am Gesamten', 'Opt.: 0 alles Opus, 100 alles Haiku (grün ≥50)', 'PANEL', 'live: aktueller Durchgang · Workflow: seit Reset · gesamt: Chat', 'Tacho: Nadel auf Gang und Aufwand (5 Stufen je Gang)', 'Agenten-Tabelle: Agenten und Token jedes Gangs (nicht der Chat)', 'Flaggen: Sprache des Panels', '↗ öffnet die Seite im Browser: 3 Ansichten, Update alle 5 s', 'die Agententabelle zeigt Nummer, Dauer und Uhrzeit'],
-  fr: ['BARRE', 'échelle à gauche et compteur : vitesse 1 HAIKU, 2 SONNET, 3 HIGH, 4 OPUS, 5 MAX', '▶ travaille · ⏸ agent arrêté · ■ repos', 'travail : ce qu\'il fait et depuis quand', 'étapes, reste : étapes faites de la liste et temps restant', 'agents : ▶ au travail · ⏸ arrêtés · ✓ finis · ✗ interrompus', 'tk ag. : tokens des agents · vitesse : tokens par minute', 'ultracode : visible seulement s\'il est actif', 'Sonnet : modèle du chat et ses tokens', 'écon. : tokens des agents Haiku et Sonnet sur le total', 'Opt. : 0 tout Opus, 100 tout Haiku (vert ≥50)', 'PANNEAU', 'live : tour en cours · workflow : depuis le reset · total : chat', 'compteur : aiguille sur vitesse et effort (5 crans par vitesse)', 'tableau des agents : agents et tokens de chaque vitesse (pas le chat)', 'drapeaux : langue du panneau', '↗ ouvre la page dans le navigateur : 3 vues, mise à jour toutes les 5 s', 'le tableau des agents a numéro, durée et heure'],
-  es: ['BARRA', 'escala a la izquierda y velocímetro: marcha 1 HAIKU, 2 SONNET, 3 HIGH, 4 OPUS, 5 MAX', '▶ trabaja · ⏸ agente parado · ■ reposo', 'trabajo: qué hace ahora y desde cuándo', 'pasos, resta: pasos hechos de la lista y tiempo que falta', 'agentes: ▶ trabajan · ⏸ parados · ✓ acabados · ✗ interrumpidos', 'tk ag.: tokens de los agentes · velocidad: tokens por minuto', 'ultracode: solo se ve si está activo', 'Sonnet: modelo del chat y sus tokens', 'ahor.: tokens de agentes Haiku y Sonnet sobre el total', 'Opt.: 0 todo Opus, 100 todo Haiku (verde ≥50)', 'PANEL', 'live: turno en curso · workflow: desde el reset · total: chat', 'velocímetro: aguja sobre marcha y esfuerzo (5 pasos por marcha)', 'tabla de agentes: agentes y tokens de cada marcha (no el chat)', 'banderas: idioma del panel', '↗ abre la página en el navegador: 3 vistas, se actualiza cada 5 s', 'la tabla de agentes tiene número, duración y hora'],
+  it: ['BARRA', 'scala a sinistra e tachimetro: marcia 1 HAIKU, 2 SONNET, 3 HIGH, 4 OPUS, 5 MAX', '▶ lavora · ⏸ agente fermo · ■ a riposo', 'lavoro: cosa fa adesso e da quanto tempo', 'passi, resta: passi fatti della lista e tempo che manca', 'agenti: ▶ lavorano · ⏸ fermi · ✓ finiti · ✗ interrotti', 'tk ag.: token degli agenti · velocità: token al minuto', 'ultracode: compare solo se è acceso', 'Sonnet: modello e token della chat', 'legg.: token di agenti Haiku e Sonnet sul totale', 'Opt.: 0 tutto Opus, 100 tutto Haiku (verde ≥50)', 'PANNELLO', 'live: turno in corso · workflow: dal reset · totale: chat', 'tachimetro: ago su marcia ed effort (5 tacche per marcia)', 'tabella agenti: agenti e token di ogni marcia (non la chat)', 'bandiere: lingua del pannello', '↗ apre la pagina nel browser: 3 viste, si aggiorna ogni 5 s', 'la tabella agenti ha numero, durata e orario di ognuno'],
+  en: ['BAR', 'left scale and speedometer: gear 1 HAIKU, 2 SONNET, 3 HIGH, 4 OPUS, 5 MAX', '▶ working · ⏸ agent stopped · ■ idle', 'work: what it does now and for how long', 'steps, left: steps done of the list and time to go', 'agents: ▶ working · ⏸ stopped · ✓ done · ✗ interrupted', 'ag. tk: agent tokens · speed: tokens per minute', 'ultracode: shown only when it is on', 'Sonnet: the chat model and its tokens', 'light: tokens by Haiku and Sonnet agents over the total', 'Opt.: 0 all Opus, 100 all Haiku (green ≥50)', 'PANEL', 'live: current turn · workflow: since reset · total: chat', 'speedometer: needle on gear and effort (5 steps per gear)', 'agents table: agents and tokens of each gear (not the chat)', 'flags: language of the panel', '↗ opens the page in the browser: 3 views, updates every 5 s', 'the agents table has number, duration and time of each'],
+  de: ['LEISTE', 'Skala links und Tacho: Gang 1 HAIKU, 2 SONNET, 3 HIGH, 4 OPUS, 5 MAX', '▶ arbeitet · ⏸ Agent gestoppt · ■ Ruhe', 'Arbeit: was jetzt läuft und seit wann', 'Schritte, Rest: erledigte Schritte und verbleibende Zeit', 'Agenten: ▶ arbeiten · ⏸ gestoppt · ✓ fertig · ✗ abgebrochen', 'Ag.-Tk: Token der Agenten · Tempo: Token pro Minute', 'ultracode: nur sichtbar, wenn aktiv', 'Sonnet: Modell des Chats und seine Token', 'leicht: Token von Haiku- und Sonnet-Agenten am Gesamten', 'Opt.: 0 alles Opus, 100 alles Haiku (grün ≥50)', 'PANEL', 'live: aktueller Durchgang · Workflow: seit Reset · gesamt: Chat', 'Tacho: Nadel auf Gang und Aufwand (5 Stufen je Gang)', 'Agenten-Tabelle: Agenten und Token jedes Gangs (nicht der Chat)', 'Flaggen: Sprache des Panels', '↗ öffnet die Seite im Browser: 3 Ansichten, Update alle 5 s', 'die Agententabelle zeigt Nummer, Dauer und Uhrzeit'],
+  fr: ['BARRE', 'échelle à gauche et compteur : vitesse 1 HAIKU, 2 SONNET, 3 HIGH, 4 OPUS, 5 MAX', '▶ travaille · ⏸ agent arrêté · ■ repos', 'travail : ce qu\'il fait et depuis quand', 'étapes, reste : étapes faites de la liste et temps restant', 'agents : ▶ au travail · ⏸ arrêtés · ✓ finis · ✗ interrompus', 'tk ag. : tokens des agents · vitesse : tokens par minute', 'ultracode : visible seulement s\'il est actif', 'Sonnet : modèle du chat et ses tokens', 'léger : tokens des agents Haiku et Sonnet sur le total', 'Opt. : 0 tout Opus, 100 tout Haiku (vert ≥50)', 'PANNEAU', 'live : tour en cours · workflow : depuis le reset · total : chat', 'compteur : aiguille sur vitesse et effort (5 crans par vitesse)', 'tableau des agents : agents et tokens de chaque vitesse (pas le chat)', 'drapeaux : langue du panneau', '↗ ouvre la page dans le navigateur : 3 vues, mise à jour toutes les 5 s', 'le tableau des agents a numéro, durée et heure'],
+  es: ['BARRA', 'escala a la izquierda y velocímetro: marcha 1 HAIKU, 2 SONNET, 3 HIGH, 4 OPUS, 5 MAX', '▶ trabaja · ⏸ agente parado · ■ reposo', 'trabajo: qué hace ahora y desde cuándo', 'pasos, resta: pasos hechos de la lista y tiempo que falta', 'agentes: ▶ trabajan · ⏸ parados · ✓ acabados · ✗ interrumpidos', 'tk ag.: tokens de los agentes · velocidad: tokens por minuto', 'ultracode: solo se ve si está activo', 'Sonnet: modelo del chat y sus tokens', 'liger.: tokens de agentes Haiku y Sonnet sobre el total', 'Opt.: 0 todo Opus, 100 todo Haiku (verde ≥50)', 'PANEL', 'live: turno en curso · workflow: desde el reset · total: chat', 'velocímetro: aguja sobre marcha y esfuerzo (5 pasos por marcha)', 'tabla de agentes: agentes y tokens de cada marcha (no el chat)', 'banderas: idioma del panel', '↗ abre la página en el navegador: 3 vistas, se actualiza cada 5 s', 'la tabla de agentes tiene número, duración y hora'],
 }
 
 // Ignition: true in the first second of a turn; the drawings then play their start-up animations once.
@@ -579,7 +575,7 @@ function svgRiga(d: Dati, tinta: boolean, compact: boolean, p: Passo | null, lav
   sp(x > 0 ? 2 : 0)
   { const bassi = ['light', 'medium', 'high'].reduce((a, k) => a + (d.perliv?.[k]?.[1] ?? 0), 0), pr = d.stok ? Math.round(bassi / d.stok * 100) : 0
     const ci = tinta ? (pr >= 50 ? COL.medium : pr >= 20 ? COL.high : '#c0714f') : '#8a8a84'
-    out.push(`<rect x="${x + 6}" y="3" width="32" height="7" rx="3" class="v"/><rect x="${x + 6}" y="3" width="${Math.max(2, pr * 0.32)}" height="7" rx="3" style="fill:${ci}"/><text x="${x + 22}" y="21" text-anchor="middle" style="font-size:10px${tinta ? `;fill:${ci}` : ''}">${tr('risp.')} ${d.stok ? pr + '%' : '–'}</text>`)
+    out.push(`<rect x="${x + 6}" y="3" width="32" height="7" rx="3" class="v"/><rect x="${x + 6}" y="3" width="${Math.max(2, pr * 0.32)}" height="7" rx="3" style="fill:${ci}"/><text x="${x + 22}" y="21" text-anchor="middle" style="font-size:10px${tinta ? `;fill:${ci}` : ''}">${tr('legg.')} ${d.stok ? pr + '%' : '–'}</text>`)
     x += 50 }
   // Whole session: all tokens so far and how many agents it has used.
   const io = indiceOtt(d)
@@ -1068,12 +1064,12 @@ export const register: Register = (on, options) => {
     if (d.tot > 0) parti.push(`${tr('passi')} ${d.fatti} ${tr('di')} ${d.tot}`)
     const r1 = parti.slice(0, 2).join(' · ') + '\n' + parti.slice(2).join(' · ')
     // Whole session, and the cost estimate (same tokens all in Opus as the reference).
-    const r3 = [`${tr(v === 'wf' ? 'workflow' : v === 'live' ? 'live' : 'chat')}${d.sel ? ' ' + tr('attiva') + ' ' + dur(d.sel) : ''}`, d.sag ? `${d.sag} ${tr('agenti')}` : ''].filter(Boolean).join(' · ') + (d.stok ? `\n${kt(conta('tot', d.stok + extra))} ${tr('token')}` : '')
+    const r3 = [`${tr(v === 'wf' ? 'workflow' : v === 'live' ? 'live' : 'chat')}${d.sel ? ' ' + tr('attiva') + ' ' + dur(d.sel) : ''}`, d.sag ? `${d.sag} ${tr('agenti')}` : ''].filter(Boolean).join(' · ') + (d.stok ? `\n${kt(conta('tot', d.stok + extra))} ${tr('token')}` : '') + (d.cr ? `\n${tr('riletti dalla chat')} ${(d.cr / 1e6).toFixed(1).replace('.', ',')}M` : '')
     // Saving in tokens, not money: tokens the agents did on models lower than Opus, and their share of the session.
     const bassi = ['light', 'medium', 'high'].reduce((a, k) => a + (d.perliv?.[k]?.[1] ?? 0), 0)
-    const r4 = bassi > 0 ? `${tr('risparmio')} ${kt(bassi)} ${tr('token')} ${tr('su modelli sotto Opus')}${d.stok ? ` (${bassi / d.stok < 0.001 ? tr('meno dello 0,1') : (bassi / d.stok * 100).toFixed(1).replace('.', ',')}%)` : ''}` : ''
+    const r4 = bassi > 0 ? `${tr('modelli leggeri')} ${kt(bassi)} ${tr('token')}${d.stok ? ` (${bassi / d.stok < 0.001 ? tr('meno dello 0,1') : (bassi / d.stok * 100).toFixed(1).replace('.', ',')}%)` : ''}` : ''
     const indice = indiceOtt(d)
-    const r5 = indice === null ? '' : `${tr('indice ottimizzazione')} ${indice}/100${bassi > 0 ? `\n${tr('risparmio')} ${kt(bassi)} ${tr('token')} ${tr('sotto Opus')}${d.stok ? ` (${bassi / d.stok < 0.001 ? tr('<0,1') : (bassi / d.stok * 100).toFixed(1).replace('.', ',')}%)` : ''}` : ''}`
+    const r5 = indice === null ? '' : `${tr('indice ottimizzazione')} ${indice}/100${bassi > 0 ? `\n${tr('modelli leggeri')} ${kt(bassi)} ${tr('token')}${d.stok ? ` (${bassi / d.stok < 0.001 ? tr('<0,1') : (bassi / d.stok * 100).toFixed(1).replace('.', ',')}%)` : ''}` : ''}`
     const r2 = d.righe.length === 0 && d.interrotti === 0 ? tr('Nessun agente: lavora solo la chat.') : ''
     const icona: Record<string, string> = { lavora: '▶', fermo: '⏸', completato: '✓' }
 

@@ -9,8 +9,11 @@ Impostazioni in ~/.config/onmake-gear/limiti.json (crea i valori mancanti):
   avvisa_opus: avvisa quando parte un agente Opus
 Uso a mano: limiti.py mostra | limiti.py imposta chiave valore | limiti.py compatta-auto
 compatta-auto (Max 5/12): la chat si compatta da sola alla soglia (autoCompactWindow di Claude Code,
-da 100000 a 1000000, anche per modello in modelSettings); ogni parte resta in GEAR-CHAT.md con l'indice."""
+da 100000 a 1000000, anche per modello in modelSettings); ogni parte resta in GEAR-CHAT/ con l'indice.
+L'avviso sul contesto arriva al 60% della soglia, poi ogni +gradino."""
 import json, os, re, sys
+
+from coda import confine, dal_fondo, leggi
 
 CONF = os.path.expanduser("~/.config/onmake-gear/limiti.json")
 BASE = {"profilo": "auto", "rilettura": "riassunto", "soglia_compatta": 120000, "gradino": 60000, "uscita_lunga": 20000, "agenti_avviso": 2, "avvisa_opus": True}
@@ -69,30 +72,23 @@ def salva(c):
     json.dump(c, open(CONF, "w"), indent=1)
 
 
-def righe(path):
-    try:
-        f = open(path, errors="replace")
-    except OSError:
-        return
-    for r in f:
-        try:
-            yield json.loads(r)
-        except ValueError:
-            continue
-
-
 def contesto(path):
-    """Token di contesto dell'ultima risposta: input + cache letta + cache scritta."""
-    ultimo = 0
-    for d in righe(path):
-        if d.get("subtype") == "compact_boundary":  # dopo /compact il contesto riparte
-            ultimo = 0
+    """Token di contesto dell'ultima risposta: input + cache letta + cache scritta. Dopo /compact riparte da 0."""
+    for r in dal_fondo(path):
+        if confine(r):
+            return 0
+        if b'"usage"' not in r:
             continue
+        d = leggi(r) or {}
         m = d.get("message")
         if d.get("type") == "assistant" and isinstance(m, dict) and m.get("usage") and not d.get("isSidechain"):
-            u = m["usage"]
-            ultimo = sum(u.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
-    return ultimo
+            return sum(m["usage"].get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+    return 0
+
+
+def soglia_avviso(c):
+    """La compattazione automatica scatta poco prima della soglia, quindi un avviso alla soglia non arrivava mai."""
+    return int(c["soglia_compatta"]) * 6 // 10
 
 
 def testo(c):
@@ -109,17 +105,20 @@ def agenti_in_corso(path, ore=3):
     from datetime import datetime, timedelta, timezone
     lanciati, finiti = set(), set()
     limite = datetime.now(timezone.utc) - timedelta(hours=ore)
-    for d in righe(path):
+    for r in dal_fondo(path):
+        d = leggi(r)
+        if not d:
+            continue
+        try:
+            if datetime.fromisoformat(d.get("timestamp", "").replace("Z", "+00:00")) < limite:
+                break  # più indietro è tutto più vecchio
+        except (ValueError, AttributeError):
+            pass
         m = d.get("message")
         if not isinstance(m, dict):
             continue
         t = testo(m.get("content"))
-        try:
-            recente = datetime.fromisoformat(d.get("timestamp", "").replace("Z", "+00:00")) > limite
-        except ValueError:
-            recente = False
-        if recente:
-            lanciati.update(re.findall(r"agentId: (\w+)", t))
+        lanciati.update(re.findall(r"agentId: (\w+)", t))
         for tid, st in re.findall(r"<task-id>(\w+)</task-id>.*?<status>(\w+)</status>", t, re.S):
             if st in ("completed", "failed", "killed", "stopped"):
                 finiti.add(tid)
@@ -161,6 +160,18 @@ def modello(inp):
         return "eredita"
 
 
+def workflow_su_chat(inp):
+    """Quante chiamate agent() dello script non dicono né model né agentType: girano sul modello della chat."""
+    sc = inp.get("script") or ""
+    if not sc and inp.get("scriptPath"):
+        try:
+            sc = open(inp["scriptPath"], encoding="utf-8", errors="replace").read()
+        except OSError:
+            return 0
+    # shortcut: conta le parole, non analizza il JavaScript; basta per un avviso che non blocca
+    return max(0, len(re.findall(r"\bagent\(", sc)) - len(re.findall(r"\b(?:model|agentType)\s*:", sc)))
+
+
 def esci(evento, avviso_max, al_modello):
     out = {}
     if avviso_max:
@@ -181,19 +192,25 @@ def hook():
     c = conf(d.get("prompt", ""))
     if ev == "UserPromptSubmit" and c["rilettura"] != "completa":
         n = contesto(tr)
-        s0, g = int(c["soglia_compatta"]), int(c["gradino"])
+        s0, g = soglia_avviso(c), int(c["gradino"])
         if n <= s0:
             reset_gradino(tr)
         if n > s0 and nuovo_gradino(tr, (n - s0) // g):  # a gradini: un avviso a soglia, poi ogni +gradino
             k = f"{n // 1000}k"
-            esci(ev, f"contesto a {k} token (soglia {int(c['soglia_compatta']) // 1000}k): ogni messaggio lo rilegge tutto. Scrivi /compact per ridurlo.",
-                 f"il contesto è a {k} token, oltre la soglia scelta da Max. Rispondi alla richiesta e chiudi con UNA riga che proponga /compact; prima di compattare aggiorna STATO.md o il file di note del progetto.")
+            esci(ev, f"contesto a {k} token: ogni messaggio lo rilegge tutto. Se il lavoro in corso è finito, scrivi /compact (da sola la chat si compatta a {int(c['soglia_compatta']) // 1000}k).",
+                 f"il contesto è a {k} token. Rispondi alla richiesta; solo se il lavoro è finito, chiudi con UNA riga che proponga /compact, dopo aver aggiornato STATO.md o le note del progetto.")
     if ev == "PostToolUse":
         r = d.get("tool_response")
         k = len(r if isinstance(r, str) else json.dumps(r, ensure_ascii=False))
         if k > int(c["uscita_lunga"]):
             esci(ev, f"l'ultimo risultato ({d.get('tool_name')}) è di circa {k // 4000}k token e resta nella chat.",
                  f"l'ultimo risultato è lungo (~{k // 4000}k token) e verrà riletto a ogni messaggio. D'ora in poi limita l'uscita (head, grep, offset/limit, -q) e leggi solo la parte che serve.")
+        sys.exit(0)
+    if ev == "PreToolUse" and d.get("tool_name") == "Workflow":
+        n = workflow_su_chat(d.get("tool_input") or {})
+        if n:
+            esci(ev, f"workflow con {n} tipi di agente sul modello della chat. Parte comunque.",
+                 f"in questo workflow {n} chiamate agent() non indicano il modello e usano quello della chat, di solito il più caro. Nel prossimo script metti agentType 'onmake-gear:gear-…' o model 'haiku'/'sonnet' per letture, controlli e modifiche note; lascia Opus solo a progetto e giudizi difficili.")
         sys.exit(0)
     if ev == "PreToolUse" and d.get("tool_name") == "Agent":
         inp = d.get("tool_input") or {}
@@ -204,6 +221,8 @@ def hook():
         mod = modello(inp)
         if c.get("avvisa_opus") and "opus" in str(mod).lower():
             avvisi.append("questo agente è su Opus (il più caro)")
+        elif mod == "eredita" and inp.get("subagent_type") in (None, "general-purpose", "claude"):
+            avvisi.append("questo agente usa il modello della chat")
         if avvisi:
             esci(ev, "; ".join(avvisi) + ". Parte comunque.",
                  "; ".join(avvisi) + ". Non blocca: valuta se un agente in meno o un modello più basso (gear-editor, gear-medium) basta, e dillo a Max in una riga.")
