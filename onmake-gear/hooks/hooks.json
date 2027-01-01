@@ -11,6 +11,16 @@
             "statusMessage": "Loading ONMAKE Gear..."
           }
         ]
+      },
+      {
+        "matcher": "compact|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/foto.py\"",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -41,7 +51,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/salva_chat.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/foto.py\"",
+            "timeout": 60
           }
         ]
       }

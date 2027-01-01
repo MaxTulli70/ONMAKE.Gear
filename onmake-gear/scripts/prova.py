@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Prove di Gear: python3 scripts/prova.py"""
-import json, os, subprocess, sys, tempfile
+import json, os, shutil, subprocess, sys, tempfile
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
-import coda, limiti, salva_chat
+TMP = os.environ["GEAR_FOTO"] = tempfile.mkdtemp()
+import coda, foto, limiti, plugin
 from datetime import datetime, timezone
 
 ORA = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -32,15 +33,37 @@ with tempfile.TemporaryDirectory() as d:
     # workflow: un agente senza modello, uno con
     assert limiti.workflow_su_chat({"script": "agent('a'); agent('b', {model: 'haiku'})"}) == 1
     assert limiti.workflow_su_chat({"script": "agent('b', {agentType: 'x'})"}) == 0
-    # parti: solo dopo l'ultima compattazione, in ordine, un file per chat
-    tr = scrivi("12345678-abc.jsonl", [u("vecchia"), CONFINE, u("prima"), u("Another Claude session sent a message"), a(1, [{"type": "tool_use", "name": "Edit", "input": {"file_path": "f.py"}}]), u("seconda")])
-    assert salva_chat.estrai(tr) == (["prima", "seconda"], ["f.py"])
-    for _ in range(2):
-        subprocess.run([sys.executable, QUI + "/salva_chat.py"], input=json.dumps({"transcript_path": tr, "cwd": d}), text=True, check=True, capture_output=True)
-    t = open(d + "/GEAR-CHAT/12345678.md", encoding="utf-8").read()
-    assert "## Parte 2" in t and "vecchia" not in t and os.path.exists(d + "/GEAR-CHAT/12345678.indice.md")
+    # una foto non fa scattare l'avviso «risultato lungo», un testo lungo sì
+    for r, atteso in (({"type": "image", "file": {"base64": "x" * 90000}}, False), ("x" * 90000, True)):
+        o = subprocess.run([sys.executable, QUI + "/limiti.py"], input=json.dumps({"hook_event_name": "PostToolUse", "tool_name": "Read", "tool_response": r}), text=True, capture_output=True).stdout
+        assert bool(o) == atteso
+    # foto: solo dopo l'ultima compattazione, un argomento per messaggio, segreti coperti, numeri che continuano
+    u2 = lambda t: dict(u(t), origin={"kind": "human"})
+    tr = scrivi("12345678-abc.jsonl", [u2("vecchia"), CONFINE, u2("non toccare mai il sito"), u("Another Claude session sent a message"),
+        a(1, [{"type": "text", "text": "ok\n" * 90}, {"type": "tool_use", "name": "Edit", "input": {"file_path": "f.py"}}]),
+        {"type": "attachment", "timestamp": ORA, "attachment": {"type": "queued_command", "origin": {"kind": "human"}, "prompt": "la password è Abc123!x"}}])
+    for giro in (1, 2):
+        subprocess.run([sys.executable, QUI + "/foto.py"], input=json.dumps({"hook_event_name": "PreCompact", "transcript_path": tr, "cwd": d}), text=True, check=True, capture_output=True)
+    c = TMP + "/12345678"
+    cat = foto.leggi_catalogo(c)
+    tutto = "".join(open(f"{c}/{x[0]}.txt", encoding="utf-8").read() for x in cat) + open(c + "/catalogo.txt", encoding="utf-8").read()
+    assert [x[0] for x in cat] == [f"{i + 1:03d}" for i in range(len(cat))] and len(cat) == 4, cat
+    assert cat[0][1] == "5" and "vecchia" not in tutto and "Another" not in tutto and "Edit: f.py" in tutto
+    assert "Abc123" not in tutto and "•••" in tutto
+    r = subprocess.run([sys.executable, QUI + "/foto.py", "valore", c, "1", "2"], capture_output=True, text=True)
+    assert r.returncode and foto.leggi_catalogo(c)[0][1] == "5", "un 5 non si abbassa"
+    assert cat[0][0] + "|5" in foto.promemoria(c)
 r = subprocess.run(["sh", QUI + "/regola.sh"], text=True, check=True, capture_output=True).stdout
-assert len(r.encode()) < 4500 and QUI in r, len(r.encode())
+assert len(r.encode()) < 5600 and QUI in r, len(r.encode())
 v = json.load(open(QUI + "/../.claude-plugin/plugin.json"))["version"]
+# plugin: accendere e spegnere cambia solo quella voce
+with tempfile.TemporaryDirectory() as d:
+    plugin.IMP = d + "/settings.json"
+    json.dump({"model": "x", "enabledPlugins": {"a@b": True}}, open(plugin.IMP, "w"))
+    plugin.cambia(["zoominfo"], False)
+    assert plugin.leggi() == {"model": "x", "enabledPlugins": {"a@b": True, "zoominfo@inline": False}}
+    plugin.cambia(["zoominfo"], True)
+    assert plugin.leggi() == {"model": "x", "enabledPlugins": {"a@b": True}}
 assert f"const VERSIONE = '{v}'" in open(QUI + "/../hooks/band/register.tsx", encoding="utf-8").read(), "versione della barra diversa dal plugin"
+shutil.rmtree(TMP)
 print("prove passate, versione", v)

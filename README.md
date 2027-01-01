@@ -28,14 +28,15 @@ The chat decides, phase by phase, which model suits the work and can hand a phas
 claude plugin marketplace add MaxTulli70/ONMAKE.Gear
 claude plugin install onmake-gear@onmake
 ```
-License MIT. Version 0.7.9, in testing.
+License MIT. Version 0.8.0, in testing.
 
 Italiano: see [README.it.md](README.it.md).
 
 **New in 0.7: long chats that cost less.** Every message re-reads the whole chat, so Gear now keeps an eye on its length.
 - It warns when the context reaches 60% of the threshold you choose, when a tool result is very long, and when too many agents or an Opus agent are running, or when the agents of a workflow use the chat model. It warns, it never blocks.
-- Before a `/compact` it saves your requests and the files touched in the `GEAR-CHAT` folder, one file per chat, with an index of its parts. All local, without AI. The files contain your messages: leave them out of public repositories.
+- Before a `/compact` it photographs the conversation into `~/.config/onmake-gear/foto`, outside your projects: numbered three-column pictures (about a third of the tokens of the text, measured on a real chat) and a `catalogo.txt` with number, value, date, tokens and topic. The AI searches the catalogue and opens only the picture it needs. All local, without AI; it needs Pillow, otherwise only the texts are kept. The pictures contain your messages (recognised passwords and keys are covered, with no guarantee): leave them out of public repositories.
 - `python3 onmake-gear/scripts/limiti.py compatta-auto` makes the chat compact by itself at the threshold. It writes `autoCompactWindow` in `~/.claude/settings.json`; changing the profile or the threshold does the same.
+- Account plugins in the desktop app can stay off: the AI finds a skill with `plugin.py cerca`, reads it at once, and turns the plugin on only when its connectors are needed.
 - `/gear-limiti` shows or changes profile (auto, leggero, normale, progetto) and thresholds.
 - `/gear-immagine` turns screenshots into light text with the Mac's own text recognition, and PDF, DOCX, XLSX and PPTX with [MarkItDown](https://github.com/microsoft/markitdown), to be installed separately.
 - The panel counts finished agents correctly.

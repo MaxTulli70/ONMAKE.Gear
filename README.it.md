@@ -34,12 +34,13 @@ claude plugin marketplace add MaxTulli70/ONMAKE.Gear
 claude plugin install onmake-gear@onmake
 ```
 
-Versione 0.7.9, in prova.
+Versione 0.8.0, in prova.
 
 **Novità della 0.7: chat lunghe che costano meno.** Ogni messaggio rilegge tutta la chat, quindi ora Gear ne tiene d'occhio la lunghezza.
 - Avvisa quando il contesto arriva al 60% della soglia che scegli, quando un risultato è molto lungo e quando girano troppi agenti, un agente Opus o un workflow i cui agenti usano il modello della chat. Avvisa, non blocca mai.
-- Prima di un `/compact` salva le tue richieste e i file toccati nella cartella `GEAR-CHAT`, un file per chat, con l'indice delle parti. Tutto in locale, senza AI. I file contengono i tuoi messaggi: tienili fuori dai repository pubblici.
+- Prima di un `/compact` fotografa il dialogo in `~/.config/onmake-gear/foto`, fuori dai tuoi progetti: foto numerate a tre colonne (circa un terzo dei token del testo, misurato su una chat vera) e un `catalogo.txt` con numero, valore, data, token e argomento. L'AI cerca nel catalogo e apre solo la foto che serve. Tutto in locale, senza AI; serve Pillow, altrimenti restano i testi. Le foto contengono i tuoi messaggi (password e chiavi riconosciute vengono coperte, ma non è una garanzia): tienile fuori dai repository pubblici.
 - `python3 onmake-gear/scripts/limiti.py compatta-auto` fa compattare la chat da sola alla soglia. Scrive `autoCompactWindow` in `~/.claude/settings.json`; lo fa anche cambiare profilo o soglia.
+- I plugin dell'account nell'app desktop possono restare spenti: l'AI cerca la skill con `plugin.py cerca`, la legge subito e accende il plugin solo se servono i suoi connettori.
 - `/gear-limiti` mostra o cambia profilo (auto, leggero, normale, progetto) e soglie.
 - `/gear-immagine` trasforma gli screenshot in testo leggero con il riconoscimento del Mac, e PDF, DOCX, XLSX e PPTX con [MarkItDown](https://github.com/microsoft/markitdown), da installare a parte.
 - Il pannello conta giusti gli agenti finiti.

@@ -9,7 +9,7 @@ Impostazioni in ~/.config/onmake-gear/limiti.json (crea i valori mancanti):
   avvisa_opus: avvisa quando parte un agente Opus
 Uso a mano: limiti.py mostra | limiti.py imposta chiave valore | limiti.py compatta-auto
 compatta-auto (Max 5/12): la chat si compatta da sola alla soglia (autoCompactWindow di Claude Code,
-da 100000 a 1000000, anche per modello in modelSettings); ogni parte resta in GEAR-CHAT/ con l'indice.
+da 100000 a 1000000, anche per modello in modelSettings); ogni parte resta a foto numerate (foto.py).
 L'avviso sul contesto arriva al 60% della soglia, poi ogni +gradino."""
 import json, os, re, sys
 
@@ -202,6 +202,8 @@ def hook():
     if ev == "PostToolUse":
         r = d.get("tool_response")
         k = len(r if isinstance(r, str) else json.dumps(r, ensure_ascii=False))
+        if isinstance(r, dict) and r.get("type") == "image":
+            sys.exit(0)  # la lunghezza è quella del file codificato, non i token: una foto ne costa al massimo qualche migliaio
         if k > int(c["uscita_lunga"]):
             esci(ev, f"l'ultimo risultato ({d.get('tool_name')}) è di circa {k // 4000}k token e resta nella chat.",
                  f"l'ultimo risultato è lungo (~{k // 4000}k token) e verrà riletto a ogni messaggio. D'ora in poi limita l'uscita (head, grep, offset/limit, -q) e leggi solo la parte che serve.")
