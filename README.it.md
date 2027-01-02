@@ -2,7 +2,7 @@
 
 # ONMAKE Gear
 
-[English](README.md) · [onmake.it](https://www.onmake.it/it/gear/) · licenza MIT · versione 0.8.4
+[English](README.md) · [onmake.it](https://www.onmake.it/it/gear/) · libero e gratuito, licenza MIT · versione 0.8.4
 
 **Un plugin per Claude Code che sceglie la marcia giusta per ogni lavoro.** Parte dal modello più leggero che può farlo bene, sale solo se un controllo fallisce e torna giù appena il passo difficile è finito. Ricorda le chat lunghe senza rileggerle e ti mostra, mentre lavori, chi sta usando i token.
 
@@ -28,7 +28,7 @@ Ogni lavoro tiene uno `STATO.md` breve (deciso, fatto, manca, file toccati): la 
 
 ## La memoria a foto
 
-Ogni messaggio fa rileggere la chat, quindi una chat lunga è ciò che costa di più. Prima di ogni compattazione Gear fotografa il dialogo in immagini numerate e scrive un catalogo. Quando serve un dettaglio di prima, l'AI cerca nel catalogo e apre **solo quella foto**.
+Ogni messaggio fa rileggere la chat, quindi una chat lunga è ciò che consuma più token. Prima di ogni compattazione Gear fotografa il dialogo in immagini numerate e scrive un catalogo. Quando serve un dettaglio di prima, l'AI cerca nel catalogo e apre **solo quella foto**.
 
 <p align="center"><img src="docs/gear-memoria.it.png" alt="Catalogo con numero, valore, data, token e argomento, e sotto la foto 001 a tre colonne" width="100%"></p>
 
@@ -50,9 +50,9 @@ Sopra il campo di scrittura una barra mostra marcia, strumento in uso, agenti, t
 
 <p align="center"><img src="docs/gear-barra.it.png" alt="La barra di Gear aperta: contagiri, tabella degli agenti e chi ha usato i token" width="100%"></p>
 
-Il tasto ↗ apre il pannello nel browser: agenti uno per uno, linea del tempo, token per modello e per marcia, costo stimato. Si aggiorna ogni 5 secondi.
+Il tasto ↗ apre il pannello nel browser: agenti uno per uno, linea del tempo, avanzamento, token per modello e per marcia. Si aggiorna ogni 5 secondi.
 
-<p align="center"><img src="docs/gear-pannello.it.png" alt="Il pannello di Gear: marcia, agenti, tempo, token, costo stimato e tabella delle marce" width="100%"></p>
+<p align="center"><img src="docs/gear-pannello.it.png" alt="Il pannello di Gear: marcia, agenti, tempo, token, tabella delle marce e avanzamento, con dati di esempio" width="100%"></p>
 
 ## I plugin restano spenti finché non servono
 
@@ -67,7 +67,7 @@ Con molti plugin nell'app desktop, ogni chat si porta dietro l'elenco di tutte l
 | Skill elencate all'avvio | da 1.161 a 186 | un account con 112 plugin, 110 spenti |
 | Aggiornare barra e pannello | da 3,6 a 0,4 secondi | trascrizione di 522 MB, rispetto alla 0.8.2 |
 
-Sono misure nostre su casi nostri: il risultato cambia con il lavoro e con la lunghezza delle chat. «Modelli leggeri», nella barra, è la quota di token spostata su modelli meno cari, non token in meno. I costi sono stime calcolate con i prezzi in `~/.config/onmake-gear/prezzi.json`.
+Sono misure nostre su casi nostri: il risultato cambia con il lavoro e con la lunghezza delle chat. «Modelli leggeri», nella barra, è la quota di token spostata su modelli più leggeri, non token in meno.
 
 ## Comandi
 
@@ -89,6 +89,7 @@ Gear avvisa quando il contesto arriva al 60% della soglia scelta, quando un risu
 - **Le foto contengono i tuoi messaggi.** Stanno in `~/.config/onmake-gear/foto`, fuori dai progetti. Password e chiavi riconosciute vengono coperte, ma non è una garanzia.
 - **Modifiche alle impostazioni.** Accendere e spegnere plugin, o cambiare soglia, scrive in `~/.claude/settings.json`; per i plugin viene salvata prima una copia.
 - **Requisiti.** Python 3; [Pillow](https://pypi.org/project/pillow/) per le foto (senza, restano i testi); [MarkItDown](https://github.com/microsoft/markitdown) per i documenti. La lettura degli screenshot usa il riconoscimento del Mac.
+- **Gear è gratuito.** Il pannello mostra anche una stima in dollari: è il valore dei token di Claude a prezzo di listino (`~/.config/onmake-gear/prezzi.json`), non una spesa per Gear.
 - **Lingue** di barra e pannello: italiano, inglese, tedesco, francese, spagnolo.
 
 Nel terminale la marcia si può avere anche nella riga di stato: in `~/.claude/settings.json` metti `"statusLine": {"type": "command", "command": "python3 /percorso/onmake-gear/scripts/statusline.py"}`.
