@@ -2,7 +2,7 @@
 
 # ONMAKE Gear
 
-[Italiano](README.it.md) · [onmake.it](https://www.onmake.it/gear/) · free and open source, MIT license · version 0.8.4
+[Italiano](README.it.md) · [onmake.it](https://www.onmake.it/gear/) · free and open source, MIT license · version 0.8.5
 
 **A Claude Code plugin that picks the right gear for each job.** It starts with the lightest model that can do the work well, shifts up only when a check fails, and comes back down once the hard step is done. It remembers long chats without re-reading them, and shows you who is using the tokens while you work.
 
@@ -89,7 +89,6 @@ Gear warns when the context reaches 60% of the threshold you chose, when a resul
 - **The pictures contain your messages.** They live in `~/.config/onmake-gear/foto`, outside your projects. Recognised passwords and keys are covered, with no guarantee.
 - **Changes to settings.** Turning plugins on or off, or changing the threshold, writes to `~/.claude/settings.json`; for plugins a copy is saved first.
 - **Requirements.** Python 3; [Pillow](https://pypi.org/project/pillow/) for the pictures (without it, only the texts are kept); [MarkItDown](https://github.com/microsoft/markitdown) for documents. Reading screenshots uses the Mac's built-in recognition.
-- **Gear is free.** The panel also shows an estimate in dollars: it is the value of Claude's tokens at list price (`~/.config/onmake-gear/prezzi.json`), not a charge for Gear.
 - **Languages** of bar and panel: Italian, English, German, French, Spanish.
 
 In the terminal the gear can also appear in the status line: in `~/.claude/settings.json` set `"statusLine": {"type": "command", "command": "python3 /path/to/onmake-gear/scripts/statusline.py"}`.

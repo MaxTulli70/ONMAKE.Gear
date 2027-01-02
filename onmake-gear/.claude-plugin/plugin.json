@@ -1,6 +1,6 @@
 {
  "name": "onmake-gear",
- "version": "0.8.4",
+ "version": "0.8.5",
  "description": "Starts every job in the lowest gear (model + effort) and shifts up only when a check fails. Remembers long chats as numbered, catalogued pictures, keeps unused plugins off, and shows gear, agents and tokens in a live bar and panel. Local, no network. / Parte dalla marcia più bassa e sale solo se serve. Ricorda le chat lunghe in foto numerate, tiene spenti i plugin non usati, mostra marcia, agenti e token.",
  "hooks": [
   "./hooks/hooks.json",

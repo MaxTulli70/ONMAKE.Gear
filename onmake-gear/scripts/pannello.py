@@ -33,10 +33,16 @@ def livello(tipo):
         return "max" if e == "max" else "opus"
     return None
 
+MIEI_PREZZI = os.path.expanduser(os.environ.get("GEAR_PREZZI", "~/.config/onmake-gear/prezzi.json"))
+
+def con_costi():
+    """Gear e' gratuito: la stima in dollari dei token di Claude si vede solo se l'utente ha scritto i suoi prezzi."""
+    return os.path.exists(MIEI_PREZZI)
+
 def prezzi():
     p = dict(PREZZI)
     try:
-        p.update(json.load(open(os.path.expanduser("~/.config/onmake-gear/prezzi.json"))))
+        p.update(json.load(open(MIEI_PREZZI)))
     except (OSError, ValueError):
         pass
     return p
@@ -381,8 +387,8 @@ def pagina(r, sess):
     vie = [("live", T("v_live"), nomef), ("wf", T("v_wf"), nomef[:-5] + "-wf.html"), ("tot", T("v_tot"), nomef[:-5] + "-tot.html")]
     nav = '<nav class="vt">' + "".join(f'<a href="{f}"{" class=on" if v == VISTA else ""}>{"●" if v == VISTA else "○"} {t}</a>' for v, t, f in vie) + "</nav>"
     kpi = (nav + f'<div class="k"><div>{marcia}<span>{T("marcia")} · {sforzo}</span></div><div><b class="cn">{conti}</b><span>{T("agenti")}</span></div>'
-           f'<div><b>{tempo}</b><span>{T("tempo")}{T("stimato") if r["eta"] else ""}</span></div><div><b>{kt(r["tok"])}</b><span>{T("tokusati")}</span></div>'
-           f'<div><b>${r["reale"]:.2f}</b><span>{T("costo")}</span></div><div>{risp}<span>{T("rispvs")}</span></div>'
+           f'<div><b>{tempo}</b><span>{T("tempo")}{T("stimato") if r["eta"] else ""}</span></div><div><b>{kt(r["tok"])}</b><span>{T("tokusati")}</span></div>' +
+           (f'<div><b>${r["reale"]:.2f}</b><span>{T("costo")}</span></div><div>{risp}<span>{T("rispvs")}</span></div>' if con_costi() else "") +
            f'<div><b>{"–" if io is None else io}</b><div class="mini"><i style="width:{io or 0}%"></i></div><span>Opt. (0-100)</span></div>'
            f'<div><b>{rsp}%</b><div class="mini"><i style="width:{rsp}%"></i></div><span>{T("risp2")}</span></div></div>')
     # avanzamento
@@ -431,8 +437,8 @@ def pagina(r, sess):
     marce = sorted(pl, key=ordine)
     graf = (f'<div class="g2"><section><h2>{T("tokmod")}</h2><h4>{T("tokveri")}</h4>{barre([(m, "var(--ac)", v[0]) for m, v in mod])}'
             f'<h4>{T("cache")}</h4>{barre([(m, "var(--mu2)", v[1]) for m, v in mod])}</section>'
-            f'<section><h2>{T("permarcia")}</h2><h4>{T("token")}</h4>{barre([(nm(k), COL[pl[k][0]], pl[k][1]) for k in marce])}'
-            f'<h4>{T("costostim")}</h4>{barre([(nm(k), COL[pl[k][0]], pl[k][2]) for k in marce], lambda v: f"${v:.2f}")}</section></div>')
+            f'<section><h2>{T("permarcia")}</h2><h4>{T("token")}</h4>{barre([(nm(k), COL[pl[k][0]], pl[k][1]) for k in marce])}' +
+            (f'<h4>{T("costostim")}</h4>{barre([(nm(k), COL[pl[k][0]], pl[k][2]) for k in marce], lambda v: f"${v:.2f}")}' if con_costi() else "") + '</section></div>')
     hm = lambda t: t.astimezone().strftime("%d/%m %H:%M") if t else "?"
     EFR = {"light": "low", "medium": "low", "high": "high", "opus": "high", "max": "max"}
     MODN = {"light": "Haiku", "medium": "Sonnet", "high": "Sonnet", "opus": "Opus", "max": "Opus"}
@@ -441,6 +447,8 @@ def pagina(r, sess):
     tab = "".join(f'<tr><td class="mu">{i}</td><td><i class="dot" style="background:{COL[x["liv"]]}"></i>{esc(nm(x["nome"]))} {x["dir"]}</td><td>{esc(x["model"])}</td><td class="s-{x["stato"]}">{ETI(x)}</td>'
                   f'<td>{x["tools"]}</td><td>{kt(tk(x))}</td><td>{dur((x["b"]-x["a"]).total_seconds()) if x["a"] and x["b"] else "?"}</td><td>{hm(x["a"])} → {(hm(x["b"])[-5:] if hm(x["a"])[:5] == hm(x["b"])[:5] else hm(x["b"])) if x["b"] else "?"}</td><td class="ds">{esc(x["desc"])}</td></tr>' for i, x in enumerate(ag, 1))
     nota = (T("senzaprezzo", m=esc(", ".join(r["noprezzo"]))) if r["noprezzo"] else "")
+    tutti_opus = f"{r['opus']:.2f}"
+    piede = f'<p class="mu sm">{T("foot", o=tutti_opus, c=kt(r["cr"]))}{nota}</p>' if con_costi() else ""
     return f"""<!doctype html><html lang="{LINGUA}"><head><meta charset="utf-8"><meta http-equiv="refresh" content="5"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gear Pannello</title><style>
 :root{{--bg:#f6f6f3;--fg:#24242a;--mu:#7a7a80;--mu2:#c4c4cc;--cd:#fff;--ln:#e8e8e2;--ac:#7b9cc4;--ok:#5f9f78;--wa:#c9a04a;--ko:#b97a6e}}
 @media(prefers-color-scheme:dark){{:root{{--bg:#17171b;--fg:#e6e6ec;--mu:#8e8e99;--mu2:#4a4a55;--cd:#202026;--ln:#2d2d35;--ac:#86a6cc;--ok:#7cbf95;--wa:#d9b464;--ko:#c99085}}}}
@@ -449,7 +457,7 @@ h1{{font-size:17px;margin:0;font-weight:650}} h2{{font-size:11px;color:var(--mu)
 h4{{font-size:11px;color:var(--mu);margin:10px 0 2px;font-weight:500}} .mu{{color:var(--mu)}} .sm{{font-size:11px;margin:6px 0 0}}
 .vt{{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}} .vt a{{color:var(--mu);text-decoration:none;border:1px solid var(--ln);background:var(--cd);border-radius:14px;padding:3px 11px;font-size:12px}} .vt a.on{{color:var(--fg);border-color:var(--mu)}} .vt a:hover{{border-color:var(--ac)}}
 .dot{{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle;background:var(--c,var(--mu))}}
-.k{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin:12px 0}} .k>div{{background:var(--cd);border:1px solid var(--ln);border-radius:10px;padding:8px 11px}}
+.k{{display:grid;grid-template-columns:repeat(auto-fit,minmax({240 if con_costi() else 300}px,1fr));gap:8px;margin:12px 0}} .k>div{{background:var(--cd);border:1px solid var(--ln);border-radius:10px;padding:8px 11px}}
 .k b{{font-size:16px;display:block;font-weight:600;white-space:nowrap}} .k small{{color:var(--mu);font-weight:400;font-size:12px}} .k span{{color:var(--mu);font-size:11px}} .cn span{{font-size:15px;color:inherit;margin-right:6px}}
 .mini{{height:4px;background:var(--ln);border-radius:3px;margin:4px 0 3px;overflow:hidden}} .mini i{{display:block;height:100%;background:var(--ok)}}
 section{{background:var(--cd);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;margin:10px 0;min-width:0}}
@@ -474,7 +482,7 @@ table{{border-collapse:collapse;width:100%;font-size:12px}} td,th{{padding:5px 6
 </style></head><body><h1 style="display:flex;align-items:center;gap:8px"><a href="https://www.onmake.it" target="_blank" rel="noopener" title="onmake.it" style="display:inline-flex"><svg width="26" height="27" viewBox="0 0 100 104" role="img" aria-label="ONMAKE"><defs> <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"> <stop offset="0" stop-color="#8fbc7c"/><stop offset="0.45" stop-color="#6aa057"/><stop offset="1" stop-color="#5f9a4e"/> </linearGradient> <linearGradient id="f" x1="0" y1="0" x2="1" y2="1"> <stop offset="0" stop-color="#4a4a48"/><stop offset="1" stop-color="#2f2f2e"/> </linearGradient> </defs> <path d="M50 3 L92.4 27.5 Q94 28.4 94 30.3 L94 73.7 Q94 75.6 92.4 76.5 L50 101 L7.6 76.5 Q6 75.6 6 73.7 L6 30.3 Q6 28.4 7.6 27.5 Z" fill="url(#f)"/> <path d="M50 12.5 L85.5 33 L85.5 71 L50 91.5 L14.5 71 L14.5 33 Z" fill="url(#g)" stroke="#6b6b69" stroke-width="0.8"/> <path d="M14.5 33 L50 12.5 L85.5 33 L85.5 40 Q50 32 14.5 66 Z" fill="#ffffff" opacity="0.12"/> <text x="50" y="58" text-anchor="middle" font-family="Futura, 'Avenir Next', 'Century Gothic', system-ui, sans-serif" font-weight="600" font-size="15.5" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#363634">ONMAKE</text></svg></a>Gear Pannello</h1><span class="mu sm">{T("sess")} {esc(os.path.basename(sess)[:8])} · {datetime.now().strftime('%H:%M:%S')} · {T("agg")}</span>
 {kpi}{tabg}<section><h2>{T("avanz")}</h2>{avanz}</section><section><h2>Workflow</h2>{flusso}</section>{gant}{graf}
 <section><h2>{T("agenti2")}</h2><div class="w"><table><tr>{"".join(f"<th>{h}</th>" for h in T("th"))}</tr>{tab}</table></div>
-<p class="mu sm">{T("foot", o=f"{r['opus']:.2f}", c=kt(r['cr']))}{nota}</p></section>
+{piede}</section>
 </body></html>"""
 
 def _errore(t, v, tb):

@@ -58,6 +58,14 @@ with tempfile.TemporaryDirectory() as d:
         assert [x.get("v", [0])[0] for x in ridotte.ridotte(p)] == [0, 0, 5, 8], "niente buchi né doppioni"
     scrivi("r.jsonl", prima[:1])
     assert len(ridotte.ridotte(p)) == 1, "trascrizione sostituita"
+    # pannello: i dollari si vedono solo con i prezzi scritti dall'utente
+    os.makedirs(d + "/.claude/projects/p")
+    shutil.copy(scrivi("pan.jsonl", [u("fai"), dict(a(5), message=dict(a(5)["message"], model="claude-opus-5-6"))]), d + "/.claude/projects/p/x.jsonl")
+    for prezzi, atteso in ((d + "/manca.json", False), (scrivi("prezzi.json", [{}]), True)):
+        q = d + "/p.html"
+        subprocess.run([sys.executable, QUI + "/pannello.py", "--cartella", d, "--sessione", "x", "--html", q], env=dict(os.environ, HOME=d, GEAR_PREZZI=prezzi), check=True, capture_output=True)
+        t = open(q, encoding="utf-8").read()
+        assert ("$" in t) == ("Opus (" in t) == atteso and "token usati" in t, prezzi
     # foto: solo dopo l'ultima compattazione, un argomento per messaggio, segreti coperti, numeri che continuano
     u2 = lambda t: dict(u(t), origin={"kind": "human"})
     tr = scrivi("12345678-abc.jsonl", [u2("vecchia"), CONFINE, u2("non toccare mai il sito"), u("Another Claude session sent a message"),

@@ -2,7 +2,7 @@
 
 # ONMAKE Gear
 
-[English](README.md) · [onmake.it](https://www.onmake.it/it/gear/) · libero e gratuito, licenza MIT · versione 0.8.4
+[English](README.md) · [onmake.it](https://www.onmake.it/it/gear/) · libero e gratuito, licenza MIT · versione 0.8.5
 
 **Un plugin per Claude Code che sceglie la marcia giusta per ogni lavoro.** Parte dal modello più leggero che può farlo bene, sale solo se un controllo fallisce e torna giù appena il passo difficile è finito. Ricorda le chat lunghe senza rileggerle e ti mostra, mentre lavori, chi sta usando i token.
 
@@ -89,7 +89,6 @@ Gear avvisa quando il contesto arriva al 60% della soglia scelta, quando un risu
 - **Le foto contengono i tuoi messaggi.** Stanno in `~/.config/onmake-gear/foto`, fuori dai progetti. Password e chiavi riconosciute vengono coperte, ma non è una garanzia.
 - **Modifiche alle impostazioni.** Accendere e spegnere plugin, o cambiare soglia, scrive in `~/.claude/settings.json`; per i plugin viene salvata prima una copia.
 - **Requisiti.** Python 3; [Pillow](https://pypi.org/project/pillow/) per le foto (senza, restano i testi); [MarkItDown](https://github.com/microsoft/markitdown) per i documenti. La lettura degli screenshot usa il riconoscimento del Mac.
-- **Gear è gratuito.** Il pannello mostra anche una stima in dollari: è il valore dei token di Claude a prezzo di listino (`~/.config/onmake-gear/prezzi.json`), non una spesa per Gear.
 - **Lingue** di barra e pannello: italiano, inglese, tedesco, francese, spagnolo.
 
 Nel terminale la marcia si può avere anche nella riga di stato: in `~/.claude/settings.json` metti `"statusLine": {"type": "command", "command": "python3 /percorso/onmake-gear/scripts/statusline.py"}`.
